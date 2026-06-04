@@ -1,2 +1,4 @@
 publish.ps1
 publish
+bin/
+installer/
