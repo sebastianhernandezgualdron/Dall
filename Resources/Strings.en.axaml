@@ -1,0 +1,36 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <x:String x:Key="Language.Spanish">Español</x:String>
+    <x:String x:Key="Language.English">English</x:String>
+    <x:String x:Key="Language.ToolTip">Change language</x:String>
+    <x:String x:Key="Common.Cancel">Cancel</x:String>
+
+    <x:String x:Key="Nav.Downloads">Downloads</x:String>
+    <x:String x:Key="Nav.Settings">Settings</x:String>
+
+    <x:String x:Key="Download.UrlPlaceholder">Paste the link here (YouTube, TikTok, Twitter...)</x:String>
+    <x:String x:Key="Download.Start">Download</x:String>
+    <x:String x:Key="Download.Library">Library</x:String>
+    <x:String x:Key="Download.OpenFolder">Open Folder</x:String>
+    <x:String x:Key="Download.ChangeView">Change View</x:String>
+    <x:String x:Key="Download.Refresh">Refresh</x:String>
+    <x:String x:Key="Download.PlayOpen">Play / Open</x:String>
+    <x:String x:Key="Download.Delete">Delete</x:String>
+    <x:String x:Key="Download.Downloading">Downloading...</x:String>
+    <x:String x:Key="Download.ErrorPrefix">Error</x:String>
+    <x:String x:Key="Download.Pending">Pending</x:String>
+    <x:String x:Key="Download.Converting">Converting...</x:String>
+    <x:String x:Key="Download.Completed">Completed</x:String>
+    <x:String x:Key="Download.Cancelled">Cancelled</x:String>
+
+    <x:String x:Key="Settings.Title">Settings</x:String>
+    <x:String x:Key="Settings.DownloadFolder.Title">Downloads folder</x:String>
+    <x:String x:Key="Settings.DownloadFolder.Description">Location on your computer where downloaded files will be saved.</x:String>
+    <x:String x:Key="Settings.DownloadFolder.Placeholder">Folder path</x:String>
+    <x:String x:Key="Settings.DownloadFolder.Browse">Browse...</x:String>
+    <x:String x:Key="Settings.Theme.Title">Visual theme</x:String>
+    <x:String x:Key="Settings.Theme.Description">Choose the app appearance. 'Default' will follow your operating system settings.</x:String>
+    <x:String x:Key="Settings.ConcurrentDownloads.Title">Simultaneous downloads</x:String>
+    <x:String x:Key="Settings.ConcurrentDownloads.Description">Maximum number of files that will download at the same time.</x:String>
+    <x:String x:Key="Settings.Save">Apply and Save</x:String>
+</ResourceDictionary>

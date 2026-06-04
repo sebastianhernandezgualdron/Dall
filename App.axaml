@@ -1,0 +1,92 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Dall.App.App"
+             RequestedThemeVariant="Default">
+
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="AppBackground" Color="#070C26" />
+                    <SolidColorBrush x:Key="AppSurface1" Color="#180E59" />
+                    <SolidColorBrush x:Key="AppSurface2" Color="#280D8C" />
+                    <SolidColorBrush x:Key="AppPrimary" Color="#3711BF" />
+                    <SolidColorBrush x:Key="AppAccent" Color="#F24B4B" />
+                    <SolidColorBrush x:Key="AppText" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="AppTextMuted" Color="#99FFFFFF" />
+                </ResourceDictionary>
+                
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="AppBackground" Color="#BDCAF2" />
+                    <SolidColorBrush x:Key="AppSurface1" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="AppSurface2" Color="#77A0F2" />
+                    <SolidColorBrush x:Key="AppPrimary" Color="#8B88F2" />
+                    <SolidColorBrush x:Key="AppAccent" Color="#F277DE" />
+                    <SolidColorBrush x:Key="AppText" Color="#000000" />
+                    <SolidColorBrush x:Key="AppTextMuted" Color="#99000000" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <StreamGeometry x:Key="IconDownload">M19,9H15V3H9V9H5L12,16M5,20V18H19V20H5Z</StreamGeometry>
+            <StreamGeometry x:Key="IconFolder">M10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6H12L10,4Z</StreamGeometry>
+            <StreamGeometry x:Key="IconSettings">M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.68 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z</StreamGeometry>
+        <StreamGeometry x:Key="IconViewList">M3 13H11V21H3V13ZM3 3H11V11H3V3ZM13 13H21V21H13V13ZM13 3H21V11H13V3Z</StreamGeometry>
+        <StreamGeometry x:Key="IconViewGrid">M3 4H21V8H3V4ZM3 10H21V14H3V10ZM3 16H21V20H3V16Z</StreamGeometry>
+        <StreamGeometry x:Key="IconGlobe">M12 2A10 10 0 1 0 12 22A10 10 0 0 0 12 2M18.93 8H15.97A15.51 15.51 0 0 0 14.79 4.96A8.03 8.03 0 0 1 18.93 8M12 4.04C12.83 5.24 13.48 6.57 13.91 8H10.09C10.52 6.57 11.17 5.24 12 4.04M4.26 14A8.27 8.27 0 0 1 4 12A8.27 8.27 0 0 1 4.26 10H7.64A16.52 16.52 0 0 0 7.5 12A16.52 16.52 0 0 0 7.64 14H4.26M5.07 16H8.03A15.51 15.51 0 0 0 9.21 19.04A8.03 8.03 0 0 1 5.07 16M8.03 8H5.07A8.03 8.03 0 0 1 9.21 4.96A15.51 15.51 0 0 0 8.03 8M12 19.96C11.17 18.76 10.52 17.43 10.09 16H13.91C13.48 17.43 12.83 18.76 12 19.96M14.34 14H9.66A14.71 14.71 0 0 1 9.5 12A14.71 14.71 0 0 1 9.66 10H14.34A14.71 14.71 0 0 1 14.5 12A14.71 14.71 0 0 1 14.34 14M14.79 19.04A15.51 15.51 0 0 0 15.97 16H18.93A8.03 8.03 0 0 1 14.79 19.04M16.36 14A16.52 16.52 0 0 0 16.5 12A16.52 16.52 0 0 0 16.36 10H19.74A8.27 8.27 0 0 1 20 12A8.27 8.27 0 0 1 19.74 14H16.36Z</StreamGeometry>
+        </ResourceDictionary>
+    </Application.Resources>
+
+    <Application.Styles>
+        <FluentTheme />
+        
+        <Style Selector=":is(Window)">
+            <Setter Property="Background" Value="{DynamicResource AppBackground}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppText}"/>
+            <Setter Property="FontFamily" Value="avares://Avalonia.Fonts.Inter/Assets#Inter"/>
+        </Style>
+
+        <Style Selector="TextBox">
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Background" Value="{DynamicResource AppSurface1}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource AppSurface2}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="12,8"/>
+        </Style>
+        <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
+            <Setter Property="BorderBrush" Value="{DynamicResource AppPrimary}"/>
+        </Style>
+        <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+            <Setter Property="BorderBrush" Value="{DynamicResource AppAccent}"/>
+            <Setter Property="BorderThickness" Value="2"/>
+        </Style>
+
+        <Style Selector="Button">
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Background" Value="{DynamicResource AppSurface2}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppText}"/>
+            <Setter Property="Padding" Value="16,8"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AppPrimary}"/>
+            <Setter Property="TextBlock.Foreground" Value="{DynamicResource AppText}"/>
+        </Style>
+        
+        <Style Selector="Button.accent">
+            <Setter Property="Background" Value="{DynamicResource AppAccent}"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="Button.accent:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="#FF6B6B"/> 
+            <Setter Property="TextBlock.Foreground" Value="White"/>
+        </Style>
+
+        <Style Selector="ProgressBar">
+            <Setter Property="Foreground" Value="{DynamicResource AppPrimary}"/>
+            <Setter Property="Background" Value="{DynamicResource AppSurface2}"/>
+            <Setter Property="Height" Value="8"/>
+            <Setter Property="CornerRadius" Value="4"/>
+        </Style>
+    </Application.Styles>
+</Application>

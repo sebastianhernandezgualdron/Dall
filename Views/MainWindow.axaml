@@ -1,0 +1,176 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Dall.App.ViewModels"
+        xmlns:models="using:Dall.App.Models"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:views="using:Dall.App.Views"
+        mc:Ignorable="d" d:DesignWidth="820" d:DesignHeight="560"
+        x:Class="Dall.App.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="Dall"
+        Icon="/Assets/DallLogo-256.ico"
+        Width="820"
+        Height="560"
+        MinWidth="720"
+        MinHeight="500"
+        Background="{DynamicResource AppBackground}"
+        TransparencyLevelHint="Mica"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.Styles>
+        <Style Selector="Window">
+            <Setter Property="ExtendClientAreaToDecorationsHint" Value="True"/>
+        </Style>
+        <Style Selector="RadioButton.nav">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppTextMuted}"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Name="NavRoot"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="16"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Name="PART_ContentPresenter"
+                                          Content="{TemplateBinding Content}"
+                                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="RadioButton.nav:pointerover /template/ Border#NavRoot">
+            <Setter Property="Background" Value="{DynamicResource AppSurface2}"/>
+        </Style>
+        <Style Selector="RadioButton.nav:pointerover">
+            <Setter Property="Foreground" Value="{DynamicResource AppText}"/>
+        </Style>
+        <Style Selector="RadioButton.nav:checked">
+            <Setter Property="Background" Value="{DynamicResource AppAccent}"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="RadioButton.nav:checked /template/ Border#NavRoot">
+            <Setter Property="Background" Value="{DynamicResource AppAccent}"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid Margin="0,36,0,0">
+        <ContentControl Content="{Binding CurrentView}">
+            <ContentControl.DataTemplates>
+                <DataTemplate DataType="{x:Type vm:DownloadViewModel}">
+                    <views:DownloadView />
+                </DataTemplate>
+                <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
+                    <views:SettingsView />
+                </DataTemplate>
+            </ContentControl.DataTemplates>
+        </ContentControl>
+
+        <Border VerticalAlignment="Bottom"
+                HorizontalAlignment="Center"
+                Margin="0,0,0,32"
+                Background="{DynamicResource AppSurface1}"
+                BorderBrush="{DynamicResource AppSurface2}"
+                BorderThickness="1"
+                CornerRadius="22"
+                Padding="6"
+                BoxShadow="0 8 32 0 #40000000">
+            
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <!-- Tab Descargas -->
+                <RadioButton Classes="nav" 
+                             IsChecked="{Binding IsDownloadSelected, Mode=OneWay}"
+                             Command="{Binding NavigateToDownloadCommand}"
+                             GroupName="Nav"
+                             Padding="18,11"
+                             CornerRadius="16">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <PathIcon Data="{StaticResource IconDownload}" Width="20" Height="20"/>
+                        <TextBlock Text="{DynamicResource Nav.Downloads}" VerticalAlignment="Center" FontSize="15"/>
+                    </StackPanel>
+                </RadioButton>
+                
+                <!-- Tab Configuración -->
+                <RadioButton Classes="nav" 
+                             IsChecked="{Binding IsSettingsSelected, Mode=OneWay}"
+                             Command="{Binding NavigateToSettingsCommand}"
+                             GroupName="Nav"
+                             Padding="18,11"
+                             CornerRadius="16">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <PathIcon Data="{StaticResource IconSettings}" Width="20" Height="20"/>
+                        <TextBlock Text="{DynamicResource Nav.Settings}" VerticalAlignment="Center" FontSize="15"/>
+                    </StackPanel>
+                </RadioButton>
+            </StackPanel>
+        </Border>
+
+        <!-- Widget de Descarga Activa (Bottom Right) -->
+        <Border VerticalAlignment="Bottom"
+                HorizontalAlignment="Right"
+                Margin="0,0,32,32"
+                Background="{DynamicResource AppSurface1}"
+                BorderBrush="{DynamicResource AppSurface2}"
+                BorderThickness="1"
+                CornerRadius="16"
+                Padding="20"
+                Width="350"
+                BoxShadow="0 8 24 0 #30000000"
+                IsVisible="{Binding DownloadVm.ActiveDownload, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto" DataContext="{Binding DownloadVm.ActiveDownload}">
+                <TextBlock Grid.Row="0" Grid.Column="0"
+                           Text="{Binding Title}"
+                           FontWeight="SemiBold"
+                           FontSize="14"
+                           Foreground="{DynamicResource AppText}"
+                           TextTrimming="CharacterEllipsis"
+                           Margin="0,0,16,8" />
+                <Button Grid.Row="0" Grid.Column="1"
+                        Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).DownloadVm.CancelActiveDownloadCommand}"
+                        Content="✕"
+                        Background="Transparent"
+                        Foreground="{DynamicResource AppTextMuted}"
+                        Padding="8,4"
+                        FontSize="12"
+                        ToolTip.Tip="{DynamicResource Common.Cancel}" />
+                <ProgressBar Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
+                             Value="{Binding ProgressPercent}"
+                             Maximum="100"
+                             Margin="0,8"
+                             Height="6" />
+                <TextBlock Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2"
+                           Text="{Binding StatusText}"
+                           FontSize="12"
+                           Foreground="{DynamicResource AppTextMuted}"
+                           Margin="0,4,0,0" />
+            </Grid>
+        </Border>
+
+        <Border HorizontalAlignment="Right"
+                VerticalAlignment="Bottom"
+                Margin="0,0,28,36"
+                Background="{DynamicResource AppSurface1}"
+                CornerRadius="8"
+                ToolTip.Tip="{DynamicResource Language.ToolTip}"
+                ZIndex="10">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <PathIcon Width="16"
+                          Height="16"
+                          Margin="10,0,0,0"
+                          VerticalAlignment="Center"
+                          Data="{StaticResource IconGlobe}" />
+                <ComboBox Width="70"
+                          ItemsSource="{Binding AvailableLanguages}"
+                          SelectedItem="{Binding SelectedLanguage}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate DataType="models:LanguageOption">
+                            <TextBlock Text="{Binding DisplayName}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

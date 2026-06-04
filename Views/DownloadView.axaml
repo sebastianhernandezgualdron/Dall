@@ -1,0 +1,242 @@
+<UserControl
+    x:Class="Dall.App.Views.DownloadView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="using:Dall.App.ViewModels"
+    d:DesignHeight="500"
+    d:DesignWidth="700"
+    x:DataType="vm:DownloadViewModel"
+    mc:Ignorable="d">
+
+    <UserControl.Styles>
+        <Style Selector="ListBoxItem">
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Margin" Value="0,2" />
+            <Setter Property="Padding" Value="8" />
+        </Style>
+        <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AppSurface2}" />
+        </Style>
+        <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AppPrimary}" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel Margin="32,16,32,112">
+        <Grid
+            Margin="0,0,0,32"
+            ColumnDefinitions="*,Auto"
+            DockPanel.Dock="Top">
+
+            <TextBox
+                Grid.Column="0"
+                Height="50"
+                Margin="0,0,16,0"
+                VerticalContentAlignment="Center"
+                Classes="clearButton"
+                FontSize="16"
+                PlaceholderText="{DynamicResource Download.UrlPlaceholder}"
+                Text="{Binding Url}">
+                <TextBox.InnerLeftContent>
+                    <PathIcon
+                        Width="16"
+                        Height="16"
+                        Margin="12,0,0,0"
+                        Data="{StaticResource IconDownload}"
+                        Foreground="{DynamicResource AppTextMuted}" />
+                </TextBox.InnerLeftContent>
+            </TextBox>
+
+            <Button
+                Grid.Column="1"
+                Height="50"
+                Padding="32,0"
+                VerticalContentAlignment="Center"
+                Classes="accent"
+                Command="{Binding StartDownloadCommand}"
+                Content="{DynamicResource Download.Start}"
+                FontSize="16" />
+        </Grid>
+        <Grid
+            Margin="0,0,0,16"
+            ColumnDefinitions="*,Auto,Auto,Auto"
+            DockPanel.Dock="Top">
+            <StackPanel
+                Grid.Column="0"
+                Orientation="Horizontal"
+                Spacing="12">
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontSize="20"
+                    FontWeight="Bold"
+                    Foreground="{DynamicResource AppText}"
+                    Text="{DynamicResource Download.Library}" />
+                <TextBlock
+                    Margin="0,0,0,4"
+                    VerticalAlignment="Bottom"
+                    FontSize="13"
+                    Foreground="{DynamicResource AppTextMuted}"
+                    Text="{Binding CurrentFolder}"
+                    TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <Button
+                Grid.Column="1"
+                Margin="0,0,12,0"
+                Padding="16,8"
+                Command="{Binding OpenFolderCommand}"
+                Content="{DynamicResource Download.OpenFolder}" />
+
+            <Button
+                Grid.Column="2"
+                Margin="0,0,12,0"
+                Padding="12,8"
+                Command="{Binding ToggleViewCommand}"
+                ToolTip.Tip="{DynamicResource Download.ChangeView}">
+                <PathIcon
+                    Width="16"
+                    Height="16"
+                    Data="{StaticResource IconViewGrid}" />
+            </Button>
+
+            <Button
+                Grid.Column="3"
+                Padding="12,8"
+                Command="{Binding RefreshFilesCommand}"
+                Content="↻"
+                ToolTip.Tip="{DynamicResource Download.Refresh}" />
+        </Grid>
+        <Border
+            Margin="0,16,0,0"
+            Padding="16"
+            Background="{DynamicResource AppSurface1}"
+            CornerRadius="8"
+            DockPanel.Dock="Bottom"
+            IsVisible="{Binding SelectedFile, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <Grid ColumnDefinitions="*,Auto,Auto">
+                <TextBlock
+                    Grid.Column="0"
+                    Margin="0,0,16,0"
+                    VerticalAlignment="Center"
+                    FontWeight="SemiBold"
+                    Text="{Binding SelectedFile.FileName}"
+                    TextTrimming="CharacterEllipsis" />
+                <Button
+                    Grid.Column="1"
+                    Margin="0,0,12,0"
+                    Padding="20,10"
+                    Classes="accent"
+                    Command="{Binding OpenFileCommand}"
+                    Content="{DynamicResource Download.PlayOpen}" />
+                <Button
+                    Grid.Column="2"
+                    Padding="20,10"
+                    Background="#66FF0000"
+                    Command="{Binding DeleteFileCommand}"
+                    Content="{DynamicResource Download.Delete}" />
+            </Grid>
+        </Border>
+        <Border
+            Padding="8"
+            Background="{DynamicResource AppSurface1}"
+            BorderBrush="{DynamicResource AppSurface2}"
+            BorderThickness="1"
+            CornerRadius="12">
+            <Panel>
+                <ListBox
+                    Background="Transparent"
+                    BorderThickness="0"
+                    IsVisible="{Binding !IsGridView}"
+                    ItemsSource="{Binding Files}"
+                    SelectedItem="{Binding SelectedFile}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="vm:FileItemViewModel">
+                            <Grid Margin="4" ColumnDefinitions="Auto,*,80,90,140">
+                                <PathIcon
+                                    Grid.Column="0"
+                                    Width="16"
+                                    Height="16"
+                                    Margin="0,0,12,0"
+                                    Data="{StaticResource IconDownload}"
+                                    Foreground="{DynamicResource AppTextMuted}" />
+
+                                <TextBlock
+                                    Grid.Column="1"
+                                    VerticalAlignment="Center"
+                                    FontWeight="Medium"
+                                    Text="{Binding FileName}"
+                                    TextTrimming="CharacterEllipsis" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    VerticalAlignment="Center"
+                                    Foreground="{DynamicResource AppTextMuted}"
+                                    Text="{Binding Extension}" />
+                                <TextBlock
+                                    Grid.Column="3"
+                                    VerticalAlignment="Center"
+                                    Foreground="{DynamicResource AppTextMuted}"
+                                    Text="{Binding SizeText}" />
+                                <TextBlock
+                                    Grid.Column="4"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    Foreground="{DynamicResource AppTextMuted}"
+                                    Text="{Binding DateText}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <ListBox
+                    Background="Transparent"
+                    BorderThickness="0"
+                    IsVisible="{Binding IsGridView}"
+                    ItemsSource="{Binding Files}"
+                    SelectedItem="{Binding SelectedFile}">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate DataType="vm:FileItemViewModel">
+                            <Border
+                                Width="150"
+                                Height="150"
+                                Margin="4"
+                                Padding="12"
+                                Background="{DynamicResource AppSurface2}"
+                                CornerRadius="8">
+                                <Grid RowDefinitions="*,Auto,Auto">
+                                    <PathIcon
+                                        Grid.Row="0"
+                                        Width="48"
+                                        Height="48"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        Data="{StaticResource IconDownload}"
+                                        Foreground="{DynamicResource AppPrimary}" />
+                                    <TextBlock
+                                        Grid.Row="1"
+                                        MaxWidth="130"
+                                        Margin="0,8,0,4"
+                                        HorizontalAlignment="Center"
+                                        FontWeight="Medium"
+                                        Text="{Binding FileName}"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <TextBlock
+                                        Grid.Row="2"
+                                        HorizontalAlignment="Center"
+                                        FontSize="12"
+                                        Foreground="{DynamicResource AppTextMuted}"
+                                        Text="{Binding SizeText}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Panel>
+        </Border>
+    </DockPanel>
+</UserControl>

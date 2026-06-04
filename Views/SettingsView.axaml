@@ -1,0 +1,97 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:Dall.App.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="1000"
+             x:Class="Dall.App.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+
+    <Grid>
+        <ScrollViewer>
+            <StackPanel Margin="32,24,32,112" Spacing="24" MaxWidth="650" HorizontalAlignment="Left">
+                
+                <!-- Header -->
+                <TextBlock Text="{DynamicResource Settings.Title}"
+                           FontSize="28"
+                           FontWeight="Bold"
+                           Foreground="{DynamicResource AppText}"
+                           Margin="0,0,0,8" />
+
+                <!-- Card: Carpeta de descargas -->
+                <Border Background="{DynamicResource AppSurface1}"
+                        BorderBrush="{DynamicResource AppSurface2}"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="20">
+                    <StackPanel Spacing="16">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="{DynamicResource Settings.DownloadFolder.Title}" FontWeight="SemiBold" FontSize="16" Foreground="{DynamicResource AppText}"/>
+                            <TextBlock Text="{DynamicResource Settings.DownloadFolder.Description}" 
+                                       Foreground="{DynamicResource AppTextMuted}" 
+                                       FontSize="13" 
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
+                        
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBox Grid.Column="0" Text="{Binding DownloadFolder}" PlaceholderText="{DynamicResource Settings.DownloadFolder.Placeholder}" Margin="0,0,12,0" IsReadOnly="True" />
+                            <Button Grid.Column="1" Content="{DynamicResource Settings.DownloadFolder.Browse}" Click="OnSelectFolderClick" Padding="16,8" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Card: Tema visual -->
+                <Border Background="{DynamicResource AppSurface1}"
+                        BorderBrush="{DynamicResource AppSurface2}"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="20">
+                    <StackPanel Spacing="16">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="{DynamicResource Settings.Theme.Title}" FontWeight="SemiBold" FontSize="16" Foreground="{DynamicResource AppText}"/>
+                            <TextBlock Text="{DynamicResource Settings.Theme.Description}" 
+                                       Foreground="{DynamicResource AppTextMuted}" 
+                                       FontSize="13" 
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
+                        
+                        <ComboBox ItemsSource="{Binding AvailableThemes}" 
+                                  SelectedItem="{Binding SelectedTheme}" 
+                                  HorizontalAlignment="Stretch" 
+                                  CornerRadius="8" 
+                                  Padding="12,8"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Card: Descargas simultáneas -->
+                <Border Background="{DynamicResource AppSurface1}"
+                        BorderBrush="{DynamicResource AppSurface2}"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="20">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" Spacing="4" Margin="0,0,16,0" VerticalAlignment="Center">
+                            <TextBlock Text="{DynamicResource Settings.ConcurrentDownloads.Title}" FontWeight="SemiBold" FontSize="16" Foreground="{DynamicResource AppText}"/>
+                            <TextBlock Text="{DynamicResource Settings.ConcurrentDownloads.Description}" 
+                                       Foreground="{DynamicResource AppTextMuted}" 
+                                       FontSize="13" 
+                                       TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <NumericUpDown Grid.Column="1" Value="{Binding MaxConcurrentDownloads}" Minimum="1" Maximum="10" Width="120" CornerRadius="8" VerticalAlignment="Center"/>
+                    </Grid>
+                </Border>
+
+                <!-- Footer Actions -->
+                <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,24,0,0">
+                    <Button Grid.Column="2"
+                            Command="{Binding SaveSettingsCommand}"
+                            Content="{DynamicResource Settings.Save}"
+                            Padding="32,12"
+                            Classes="accent" />
+                </Grid>
+
+            </StackPanel>
+        </ScrollViewer>
+
+    </Grid>
+</UserControl>

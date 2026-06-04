@@ -1,0 +1,36 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <x:String x:Key="Language.Spanish">Español</x:String>
+    <x:String x:Key="Language.English">English</x:String>
+    <x:String x:Key="Language.ToolTip">Cambiar idioma</x:String>
+    <x:String x:Key="Common.Cancel">Cancelar</x:String>
+
+    <x:String x:Key="Nav.Downloads">Descargas</x:String>
+    <x:String x:Key="Nav.Settings">Configuración</x:String>
+
+    <x:String x:Key="Download.UrlPlaceholder">Pega aquí el enlace (YouTube, TikTok, Twitter...)</x:String>
+    <x:String x:Key="Download.Start">Descargar</x:String>
+    <x:String x:Key="Download.Library">Biblioteca</x:String>
+    <x:String x:Key="Download.OpenFolder">Abrir Carpeta</x:String>
+    <x:String x:Key="Download.ChangeView">Cambiar Vista</x:String>
+    <x:String x:Key="Download.Refresh">Actualizar</x:String>
+    <x:String x:Key="Download.PlayOpen">Reproducir / Abrir</x:String>
+    <x:String x:Key="Download.Delete">Eliminar</x:String>
+    <x:String x:Key="Download.Downloading">Descargando...</x:String>
+    <x:String x:Key="Download.ErrorPrefix">Error</x:String>
+    <x:String x:Key="Download.Pending">En espera</x:String>
+    <x:String x:Key="Download.Converting">Convirtiendo...</x:String>
+    <x:String x:Key="Download.Completed">Completado</x:String>
+    <x:String x:Key="Download.Cancelled">Cancelado</x:String>
+
+    <x:String x:Key="Settings.Title">Configuración</x:String>
+    <x:String x:Key="Settings.DownloadFolder.Title">Carpeta de descargas</x:String>
+    <x:String x:Key="Settings.DownloadFolder.Description">Ubicación en tu equipo donde se guardarán todos los archivos descargados.</x:String>
+    <x:String x:Key="Settings.DownloadFolder.Placeholder">Ruta a la carpeta</x:String>
+    <x:String x:Key="Settings.DownloadFolder.Browse">Examinar...</x:String>
+    <x:String x:Key="Settings.Theme.Title">Tema visual</x:String>
+    <x:String x:Key="Settings.Theme.Description">Elige la apariencia de la aplicación. 'Default' seguirá la configuración de tu sistema operativo.</x:String>
+    <x:String x:Key="Settings.ConcurrentDownloads.Title">Descargas simultáneas</x:String>
+    <x:String x:Key="Settings.ConcurrentDownloads.Description">Número máximo de archivos que se descargarán al mismo tiempo.</x:String>
+    <x:String x:Key="Settings.Save">Aplicar y Guardar</x:String>
+</ResourceDictionary>
