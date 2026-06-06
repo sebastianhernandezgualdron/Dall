@@ -4,14 +4,9 @@ namespace Dall.App.Services;
 
 public interface ISettingsService
 {
-    /// <summary>
-    /// Carga la configuración desde disco.
-    /// Si no existe, retorna valores por defecto.
-    /// </summary>
+    event EventHandler? SettingsSaved;
+
     AppSettings Load();
 
-    /// <summary>
-    /// Guarda la configuración a disco.
-    /// </summary>
     void Save(AppSettings settings);
 }

@@ -1,0 +1,126 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:Dall.App.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="500" d:DesignHeight="600"
+             x:Class="Dall.App.Views.PlaylistOptionsView"
+             x:DataType="vm:PlaylistOptionsViewModel">
+
+    <Panel>
+        <!-- Fondo oscuro -->
+        <Panel Background="#80000000" />
+
+        <!-- Card -->
+        <Border MaxWidth="480"
+                MaxHeight="580"
+                Background="{DynamicResource AppSurface1}"
+                BorderBrush="{DynamicResource AppSurface2}"
+                BorderThickness="1"
+                CornerRadius="16"
+                Padding="24"
+                BoxShadow="0 8 32 0 #40000000"
+                VerticalAlignment="Center"
+                HorizontalAlignment="Center">
+
+            <Grid RowDefinitions="Auto,*,Auto">
+                <!-- Header -->
+                <StackPanel Grid.Row="0" Spacing="4" Margin="0,0,0,12">
+                    <TextBlock Text="{DynamicResource PlaylistOptions.Title}"
+                               FontWeight="Bold"
+                               FontSize="18"
+                               Foreground="{DynamicResource AppText}" />
+                    <TextBlock Text="{Binding PlaylistTitle}"
+                               FontSize="14"
+                               Foreground="{DynamicResource AppTextMuted}"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding VideoCount, StringFormat='{}{0} videos'}"
+                               FontSize="13"
+                               Foreground="{DynamicResource AppTextMuted}" />
+                </StackPanel>
+
+                <!-- Content area -->
+                <Grid Grid.Row="1" Margin="0,0,0,16">
+                    <!-- Lista de videos (base layer) -->
+                    <ScrollViewer IsVisible="{Binding !IsLoading}">
+                        <ItemsControl ItemsSource="{Binding Videos}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="vm:PlaylistVideoItemViewModel">
+                                    <Border Background="{DynamicResource AppSurface2}"
+                                            CornerRadius="8"
+                                            Padding="12,8"
+                                            Margin="0,4">
+                                        <Grid ColumnDefinitions="*,120">
+                                            <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,8,0">
+                                                <TextBlock Text="{Binding Title}"
+                                                           FontSize="13"
+                                                           Foreground="{DynamicResource AppText}"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding DurationText}"
+                                                           FontSize="11"
+                                                           Foreground="{DynamicResource AppTextMuted}" />
+                                            </StackPanel>
+                                            <ComboBox Grid.Column="1"
+                                                      ItemsSource="{Binding AvailableFormats}"
+                                                      SelectedItem="{Binding SelectedFormat}"
+                                                      HorizontalAlignment="Stretch"
+                                                      CornerRadius="6"
+                                                      Padding="8,4"
+                                                      FontSize="12"
+                                                      MaxDropDownHeight="200" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+
+                    <!-- Loading (overlay) -->
+                    <StackPanel IsVisible="{Binding IsLoading}"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Center"
+                                Spacing="16"
+                                Background="{DynamicResource AppSurface1}">
+                        <ProgressBar IsIndeterminate="True"
+                                     Width="200"
+                                     Height="4" />
+                        <TextBlock Text="{Binding LoadingText}"
+                                   Foreground="{DynamicResource AppTextMuted}"
+                                   FontSize="14"
+                                   HorizontalAlignment="Center" />
+                    </StackPanel>
+
+                    <!-- Error (overlay) -->
+                    <StackPanel IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Center"
+                                Spacing="16"
+                                Background="{DynamicResource AppSurface1}">
+                        <TextBlock Text="{Binding ErrorMessage}"
+                                   Foreground="{DynamicResource AppAccent}"
+                                   FontSize="14"
+                                   TextWrapping="Wrap"
+                                   HorizontalAlignment="Center" />
+                        <Button Command="{Binding CancelCommand}"
+                                Content="{DynamicResource Common.Cancel}"
+                                Padding="20,10"
+                                HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- Botones -->
+                <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                    <Button Grid.Column="1"
+                            Command="{Binding CancelCommand}"
+                            Content="{DynamicResource PlaylistOptions.Cancel}"
+                            Padding="20,10" />
+                    <Button Grid.Column="2"
+                            Command="{Binding ConfirmCommand}"
+                            Content="{Binding DownloadButtonText}"
+                            Classes="accent"
+                            Padding="20,10" />
+                </Grid>
+            </Grid>
+        </Border>
+    </Panel>
+</UserControl>

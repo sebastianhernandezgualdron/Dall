@@ -2,14 +2,9 @@ using System.Diagnostics;
 
 namespace Dall.App.Helpers;
 
-/// <summary>
-/// Ejecuta procesos externos de forma async con streaming de stdout/stderr.
-/// </summary>
 public class ProcessRunner
 {
-    /// <summary>
-    /// Ejecuta un proceso y transmite cada línea de stdout mediante el callback.
-    /// </summary>
+
     public static async Task<ProcessResult> RunAsync(
         string fileName,
         string arguments,
@@ -56,11 +51,10 @@ public class ProcessRunner
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
 
-        // Registrar cancelación para matar el proceso
         await using var registration = cancellationToken.Register(() =>
         {
             try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
-            catch { /* proceso ya terminó */ }
+            catch {  }
         });
 
         await process.WaitForExitAsync(cancellationToken);

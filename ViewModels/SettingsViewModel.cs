@@ -16,9 +16,6 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty]
     private string _selectedTheme = "Default";
 
-    [ObservableProperty]
-    private int _maxConcurrentDownloads = 3;
-
     public string[] AvailableThemes { get; } = ["Default", "Dark", "Light"];
 
     public SettingsViewModel(ISettingsService settingsService)
@@ -32,25 +29,26 @@ public partial class SettingsViewModel : ViewModelBase
         var settings = _settingsService.Load();
         DownloadFolder = settings.DownloadFolder;
         SelectedTheme = settings.Theme;
-        MaxConcurrentDownloads = settings.MaxConcurrentDownloads;
 
         ApplyTheme(SelectedTheme);
     }
 
-    [RelayCommand]
     private void SaveSettings()
     {
         var settings = new AppSettings
         {
             DownloadFolder = DownloadFolder,
             Theme = SelectedTheme,
-            Language = _settingsService.Load().Language,
-            MaxConcurrentDownloads = MaxConcurrentDownloads
+            Language = _settingsService.Load().Language
         };
 
         _settingsService.Save(settings);
         ApplyTheme(SelectedTheme);
     }
+
+    partial void OnDownloadFolderChanged(string value) => SaveSettings();
+
+    partial void OnSelectedThemeChanged(string value) => SaveSettings();
 
     private void ApplyTheme(string theme)
     {

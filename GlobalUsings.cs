@@ -1,4 +1,3 @@
-// Global usings compartidos para todo el proyecto
 global using System;
 global using System.Collections.Generic;
 global using System.IO;

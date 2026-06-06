@@ -1,8 +1,6 @@
 namespace Dall.App.Models;
 
-/// <summary>
-/// Información sobre un formato de media disponible para descarga.
-/// </summary>
+
 public class MediaFormat
 {
     public string FormatId { get; set; } = string.Empty;

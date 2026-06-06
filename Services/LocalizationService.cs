@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
@@ -21,6 +22,7 @@ public class LocalizationService
         return IsSupported(systemLanguage) ? systemLanguage : English;
     }
 
+    [UnconditionalSuppressMessage("Trimming", "IL2026:Members annotated with 'RequiresUnreferencedCodeAttribute' require dynamic access.", Justification = "Resource files are bundled as AvaloniaResources and loaded dynamically by design.")]
     public void ApplyLanguage(string language)
     {
         var resolvedLanguage = ResolveLanguage(language);

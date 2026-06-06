@@ -9,6 +9,7 @@
     <x:String x:Key="Nav.Settings">Settings</x:String>
 
     <x:String x:Key="Download.UrlPlaceholder">Paste the link here (YouTube, TikTok, Twitter...)</x:String>
+    <x:String x:Key="Download.Analyze">Analyze</x:String>
     <x:String x:Key="Download.Start">Download</x:String>
     <x:String x:Key="Download.Library">Library</x:String>
     <x:String x:Key="Download.OpenFolder">Open Folder</x:String>
@@ -23,6 +24,27 @@
     <x:String x:Key="Download.Completed">Completed</x:String>
     <x:String x:Key="Download.Cancelled">Cancelled</x:String>
 
+    <x:String x:Key="DownloadOptions.Quality">Quality / Format</x:String>
+    <x:String x:Key="DownloadOptions.Best">Best quality</x:String>
+    <x:String x:Key="DownloadOptions.1080p">1080p</x:String>
+    <x:String x:Key="DownloadOptions.720p">720p</x:String>
+    <x:String x:Key="DownloadOptions.AudioOnly">Audio only (MP3)</x:String>
+    <x:String x:Key="DownloadOptions.GifOriginal">Original GIF</x:String>
+    <x:String x:Key="DownloadOptions.GifAsMp4">Convert to MP4</x:String>
+    <x:String x:Key="DownloadOptions.Cancel">Cancel</x:String>
+    <x:String x:Key="DownloadOptions.Download">Download</x:String>
+    <x:String x:Key="DownloadOptions.Loading">Getting information...</x:String>
+    <x:String x:Key="DownloadOptions.Error">Error getting information</x:String>
+
+    <x:String x:Key="PlaylistOptions.Title">Playlist</x:String>
+    <x:String x:Key="PlaylistOptions.Videos">{0} videos</x:String>
+    <x:String x:Key="PlaylistOptions.Cancel">Cancel</x:String>
+    <x:String x:Key="PlaylistOptions.DownloadAll">Download {0} videos</x:String>
+    <x:String x:Key="PlaylistOptions.Loading">Loading playlist...</x:String>
+    <x:String x:Key="PlaylistOptions.Error">Error loading playlist</x:String>
+    <x:String x:Key="Download.PlaylistProgress">Downloading playlist...</x:String>
+    <x:String x:Key="Download.PlaylistResult">{0} downloaded, {1} skipped</x:String>
+
     <x:String x:Key="Settings.Title">Settings</x:String>
     <x:String x:Key="Settings.DownloadFolder.Title">Downloads folder</x:String>
     <x:String x:Key="Settings.DownloadFolder.Description">Location on your computer where downloaded files will be saved.</x:String>
@@ -30,7 +52,18 @@
     <x:String x:Key="Settings.DownloadFolder.Browse">Browse...</x:String>
     <x:String x:Key="Settings.Theme.Title">Visual theme</x:String>
     <x:String x:Key="Settings.Theme.Description">Choose the app appearance. 'Default' will follow your operating system settings.</x:String>
-    <x:String x:Key="Settings.ConcurrentDownloads.Title">Simultaneous downloads</x:String>
-    <x:String x:Key="Settings.ConcurrentDownloads.Description">Maximum number of files that will download at the same time.</x:String>
     <x:String x:Key="Settings.Save">Apply and Save</x:String>
+
+    <x:String x:Key="Dependencies.Title">Preparing Dall</x:String>
+    <x:String x:Key="Dependencies.Description">Downloading components needed to download media. This only happens once.</x:String>
+    <x:String x:Key="Dependencies.Checking">Checking dependencies...</x:String>
+    <x:String x:Key="Dependencies.UsingSystemYtDlp">Using system yt-dlp</x:String>
+    <x:String x:Key="Dependencies.UsingSystemFfmpeg">Using system ffmpeg</x:String>
+    <x:String x:Key="Dependencies.UpdatingYtDlp">Updating yt-dlp...</x:String>
+    <x:String x:Key="Dependencies.DownloadingYtDlp">Downloading yt-dlp...</x:String>
+    <x:String x:Key="Dependencies.DownloadingFfmpeg">Downloading ffmpeg...</x:String>
+    <x:String x:Key="Dependencies.ExtractingFfmpeg">Extracting ffmpeg...</x:String>
+    <x:String x:Key="Dependencies.Ready">Ready</x:String>
+    <x:String x:Key="Dependencies.Retry">Retry</x:String>
+    <x:String x:Key="Dependencies.Error">Failed to download dependencies</x:String>
 </ResourceDictionary>

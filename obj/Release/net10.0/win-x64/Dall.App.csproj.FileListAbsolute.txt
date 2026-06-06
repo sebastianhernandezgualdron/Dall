@@ -230,6 +230,7 @@ C:\Users\Shergul\Documents\Work\Dall\Dall.App\obj\Release\net10.0\win-x64\Dall.A
 C:\Users\Shergul\Documents\Work\Dall\Dall.App\obj\Release\net10.0\win-x64\Dall.App.AssemblyInfoInputs.cache
 C:\Users\Shergul\Documents\Work\Dall\Dall.App\obj\Release\net10.0\win-x64\Dall.App.AssemblyInfo.cs
 C:\Users\Shergul\Documents\Work\Dall\Dall.App\obj\Release\net10.0\win-x64\Dall.App.csproj.CoreCompileInputs.cache
+C:\Users\Shergul\Documents\Work\Dall\Dall.App\obj\Release\net10.0\win-x64\Dall.App.sourcelink.json
 C:\Users\Shergul\Documents\Work\Dall\Dall.App\obj\Release\net10.0\win-x64\Dall.App.csproj.Up2Date
 C:\Users\Shergul\Documents\Work\Dall\Dall.App\obj\Release\net10.0\win-x64\Dall.App.dll
 C:\Users\Shergul\Documents\Work\Dall\Dall.App\obj\Release\net10.0\win-x64\refint\Dall.App.dll

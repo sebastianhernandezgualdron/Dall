@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Dall.App")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+044f17dd16fa27a828fb1663c3b008862efb7de3")]
 [assembly: System.Reflection.AssemblyProductAttribute("Dall.App")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Dall.App")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

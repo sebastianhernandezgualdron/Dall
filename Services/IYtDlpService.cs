@@ -10,11 +10,22 @@ public interface IYtDlpService
     Task<string> GetTitleAsync(string url, CancellationToken ct = default);
 
     /// <summary>
-    /// Descarga el media en formato original, reportando progreso.
+    /// Obtiene información del media (título, thumbnail, duración, tipo) sin descargar.
+    /// </summary>
+    Task<MediaInfo> GetMediaInfoAsync(string url, CancellationToken ct = default);
+
+    /// <summary>
+    /// Obtiene información de una playlist (título, videos, cantidad) sin descargar.
+    /// </summary>
+    Task<PlaylistInfo> GetPlaylistInfoAsync(string url, CancellationToken ct = default);
+
+    /// <summary>
+    /// Descarga el media reportando progreso, con opciones de formato.
     /// </summary>
     Task<DownloadItem> DownloadAsync(
         string url,
         string outputFolder,
         IProgress<DownloadItem> progress,
-        CancellationToken ct = default);
+        CancellationToken ct = default,
+        DownloadOptions? options = null);
 }

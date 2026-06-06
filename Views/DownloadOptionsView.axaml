@@ -1,0 +1,132 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:Dall.App.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="420" d:DesignHeight="560"
+             x:Class="Dall.App.Views.DownloadOptionsView"
+             x:DataType="vm:DownloadOptionsViewModel">
+
+    <Panel>
+        <!-- Fondo oscuro semitransparente -->
+        <Panel Background="#80000000" />
+
+        <!-- Card central -->
+        <Border MaxWidth="400"
+                MaxHeight="520"
+                Background="{DynamicResource AppSurface1}"
+                BorderBrush="{DynamicResource AppSurface2}"
+                BorderThickness="1"
+                CornerRadius="16"
+                Padding="24"
+                BoxShadow="0 8 32 0 #40000000"
+                VerticalAlignment="Center"
+                HorizontalAlignment="Center">
+
+            <Panel>
+                <Grid RowDefinitions="Auto,*,Auto,Auto" IsVisible="{Binding !IsLoading}">
+                    <!-- Thumbnail -->
+                    <Border Grid.Row="0"
+                            Height="180"
+                            CornerRadius="12"
+                            ClipToBounds="True"
+                            Margin="0,0,0,16">
+                        <Panel>
+                            <Image Source="{Binding Thumbnail}"
+                                   Stretch="UniformToFill"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                            <Panel Background="#40000000"
+                                   IsVisible="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNull}}" />
+                            <PathIcon Width="48"
+                                      Height="48"
+                                      Data="{StaticResource IconDownload}"
+                                      Foreground="{DynamicResource AppTextMuted}"
+                                      IsVisible="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNull}}"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center" />
+                        </Panel>
+                    </Border>
+
+                    <!-- Info -->
+                    <StackPanel Grid.Row="1" Spacing="4" Margin="0,0,0,16">
+                        <TextBlock Text="{Binding MediaInfo.Title}"
+                                   FontWeight="Bold"
+                                   FontSize="16"
+                                   Foreground="{DynamicResource AppText}"
+                                   TextTrimming="CharacterEllipsis"
+                                   MaxLines="2" />
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock Text="{Binding MediaInfo.Uploader}"
+                                       FontSize="13"
+                                       Foreground="{DynamicResource AppTextMuted}" />
+                            <TextBlock Text="•"
+                                       FontSize="13"
+                                       Foreground="{DynamicResource AppTextMuted}" />
+                            <TextBlock Text="{Binding MediaInfo.DurationText}"
+                                       FontSize="13"
+                                       Foreground="{DynamicResource AppTextMuted}" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Selector de formato -->
+                    <StackPanel Grid.Row="2" Spacing="8" Margin="0,0,0,20">
+                        <TextBlock Text="{DynamicResource DownloadOptions.Quality}"
+                                   FontWeight="SemiBold"
+                                   FontSize="14"
+                                   Foreground="{DynamicResource AppText}" />
+                        <ComboBox ItemsSource="{Binding Formats}"
+                                  SelectedItem="{Binding SelectedFormat}"
+                                  HorizontalAlignment="Stretch"
+                                  CornerRadius="8"
+                                  Padding="12,8" />
+                    </StackPanel>
+
+                    <!-- Botones -->
+                    <Grid Grid.Row="3" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                        <Button Grid.Column="1"
+                                Command="{Binding CancelCommand}"
+                                Content="{DynamicResource DownloadOptions.Cancel}"
+                                Padding="20,10" />
+                        <Button Grid.Column="2"
+                                Command="{Binding ConfirmCommand}"
+                                Content="{DynamicResource DownloadOptions.Download}"
+                                Classes="accent"
+                                Padding="20,10" />
+                    </Grid>
+                </Grid>
+
+                <!-- Estado de carga -->
+                <StackPanel IsVisible="{Binding IsLoading}"
+                            VerticalAlignment="Center"
+                            HorizontalAlignment="Center"
+                            Spacing="16">
+                    <ProgressBar IsIndeterminate="True"
+                                   Width="200"
+                                   Height="4" />
+                    <TextBlock Text="{Binding LoadingText}"
+                               Foreground="{DynamicResource AppTextMuted}"
+                               FontSize="14"
+                               HorizontalAlignment="Center" />
+                </StackPanel>
+
+                <!-- Estado de error -->
+                <StackPanel IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
+                            VerticalAlignment="Center"
+                            HorizontalAlignment="Center"
+                            Spacing="16">
+                    <TextBlock Text="{Binding ErrorMessage}"
+                               Foreground="{DynamicResource AppAccent}"
+                               FontSize="14"
+                               TextWrapping="Wrap"
+                               HorizontalAlignment="Center" />
+                    <Button Command="{Binding CancelCommand}"
+                            Content="{DynamicResource Common.Cancel}"
+                            Padding="20,10"
+                            HorizontalAlignment="Center" />
+                </StackPanel>
+            </Panel>
+        </Border>
+    </Panel>
+</UserControl>

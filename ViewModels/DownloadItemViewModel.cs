@@ -32,14 +32,30 @@ public partial class DownloadItemViewModel : ViewModelBase
     [ObservableProperty]
     private string? _errorMessage;
 
+    [ObservableProperty]
+    private int _playlistPosition;
+
+    [ObservableProperty]
+    private int _playlistTotal;
+
+    public bool IsPlaylist => PlaylistTotal > 0;
+
+    public string PlaylistProgressText => IsPlaylist
+        ? $"{PlaylistPosition} / {PlaylistTotal}"
+        : "";
+
     public CancellationTokenSource? CancellationSource { get; set; }
 
     public string StatusText => Status switch
     {
         DownloadStatus.Pending => LocalizationService.GetString("Download.Pending", "En espera"),
-        DownloadStatus.Downloading => $"{ProgressPercent:F1}% - {Speed} - ETA {Eta}",
+        DownloadStatus.Downloading => IsPlaylist
+            ? $"{ProgressPercent:F1}% - {Speed} - {PlaylistProgressText}"
+            : $"{ProgressPercent:F1}% - {Speed} - ETA {Eta}",
         DownloadStatus.Converting => LocalizationService.GetString("Download.Converting", "Convirtiendo..."),
-        DownloadStatus.Completed => LocalizationService.GetString("Download.Completed", "Completado"),
+        DownloadStatus.Completed => IsPlaylist
+            ? $"{LocalizationService.GetString("Download.Completed", "Completado")} - {PlaylistProgressText}"
+            : LocalizationService.GetString("Download.Completed", "Completado"),
         DownloadStatus.Failed => $"{LocalizationService.GetString("Download.ErrorPrefix", "Error")}: {ErrorMessage}",
         DownloadStatus.Cancelled => LocalizationService.GetString("Download.Cancelled", "Cancelado"),
         _ => ""
@@ -50,6 +66,8 @@ public partial class DownloadItemViewModel : ViewModelBase
     partial void OnEtaChanged(string value) => OnPropertyChanged(nameof(StatusText));
     partial void OnStatusChanged(DownloadStatus value) => OnPropertyChanged(nameof(StatusText));
     partial void OnErrorMessageChanged(string? value) => OnPropertyChanged(nameof(StatusText));
+    partial void OnPlaylistPositionChanged(int value) => OnPropertyChanged(nameof(StatusText));
+    partial void OnPlaylistTotalChanged(int value) => OnPropertyChanged(nameof(StatusText));
 
     [RelayCommand]
     private void Cancel()

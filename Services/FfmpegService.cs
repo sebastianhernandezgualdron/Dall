@@ -32,15 +32,13 @@ public class FfmpegService : IFfmpegService
         CancellationToken ct = default)
     {
         var ffmpeg = _deps.GetFfmpegPath();
-
-        // Primero obtener la duración total para calcular progreso
         var probeResult = await ProcessRunner.RunAsync(
             ffmpeg,
             $"-i \"{inputPath}\" -hide_banner",
             cancellationToken: ct);
 
         double totalSeconds = 0;
-        foreach (var line in probeResult.StdErr) // ffmpeg imprime info en stderr
+        foreach (var line in probeResult.StdErr) 
         {
             if (line.Contains("Duration:"))
             {
@@ -56,14 +54,12 @@ public class FfmpegService : IFfmpegService
             }
         }
 
-        // Ejecutar conversión
         var args = $"-i \"{inputPath}\" -y -progress pipe:1 \"{outputPath}\"";
         await ProcessRunner.RunAsync(
             ffmpeg,
             args,
             onOutputLine: line =>
             {
-                // ffmpeg -progress pipe:1 imprime "out_time_ms=123456"
                 if (totalSeconds > 0 && line.StartsWith("out_time_ms="))
                 {
                     if (long.TryParse(line.AsSpan("out_time_ms=".Length), out var microseconds))

@@ -11,12 +11,9 @@ public class SettingsService : ISettingsService
 
     private static readonly string SettingsFile = Path.Combine(SettingsFolder, "settings.json");
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true
-    };
-
     private AppSettings? _cached;
+
+    public event EventHandler? SettingsSaved;
 
     public AppSettings Load()
     {
@@ -32,7 +29,7 @@ public class SettingsService : ISettingsService
         try
         {
             var json = File.ReadAllText(SettingsFile);
-            _cached = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions) ?? new AppSettings();
+            _cached = JsonSerializer.Deserialize(json, AppSettingsJsonContext.Default.AppSettings) ?? new AppSettings();
         }
         catch
         {
@@ -45,8 +42,9 @@ public class SettingsService : ISettingsService
     public void Save(AppSettings settings)
     {
         Directory.CreateDirectory(SettingsFolder);
-        var json = JsonSerializer.Serialize(settings, JsonOptions);
+        var json = JsonSerializer.Serialize(settings, AppSettingsJsonContext.Default.AppSettings);
         File.WriteAllText(SettingsFile, json);
         _cached = settings;
+        SettingsSaved?.Invoke(this, EventArgs.Empty);
     }
 }

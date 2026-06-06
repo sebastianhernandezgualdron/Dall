@@ -54,123 +54,181 @@
         <Style Selector="RadioButton.nav:checked /template/ Border#NavRoot">
             <Setter Property="Background" Value="{DynamicResource AppAccent}"/>
         </Style>
+        <Style Selector="Button.cancel">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource AppTextMuted}"/>
+        </Style>
+        <Style Selector="Button.cancel:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="TextBlock.Foreground" Value="{DynamicResource AppText}"/>
+        </Style>
     </Window.Styles>
 
-    <Grid Margin="0,36,0,0">
-        <ContentControl Content="{Binding CurrentView}">
-            <ContentControl.DataTemplates>
-                <DataTemplate DataType="{x:Type vm:DownloadViewModel}">
-                    <views:DownloadView />
-                </DataTemplate>
-                <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
-                    <views:SettingsView />
-                </DataTemplate>
-            </ContentControl.DataTemplates>
-        </ContentControl>
+    <Panel>
+        <Grid Margin="0,36,0,0">
+            <ContentControl Content="{Binding CurrentView}">
+                <ContentControl.DataTemplates>
+                    <DataTemplate DataType="{x:Type vm:DownloadViewModel}">
+                        <views:DownloadView />
+                    </DataTemplate>
+                    <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
+                        <views:SettingsView />
+                    </DataTemplate>
+                </ContentControl.DataTemplates>
+            </ContentControl>
 
-        <Border VerticalAlignment="Bottom"
-                HorizontalAlignment="Center"
-                Margin="0,0,0,32"
-                Background="{DynamicResource AppSurface1}"
-                BorderBrush="{DynamicResource AppSurface2}"
-                BorderThickness="1"
-                CornerRadius="22"
-                Padding="6"
-                BoxShadow="0 8 32 0 #40000000">
-            
-            <StackPanel Orientation="Horizontal" Spacing="6">
-                <!-- Tab Descargas -->
-                <RadioButton Classes="nav" 
-                             IsChecked="{Binding IsDownloadSelected, Mode=OneWay}"
-                             Command="{Binding NavigateToDownloadCommand}"
-                             GroupName="Nav"
-                             Padding="18,11"
-                             CornerRadius="16">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <PathIcon Data="{StaticResource IconDownload}" Width="20" Height="20"/>
-                        <TextBlock Text="{DynamicResource Nav.Downloads}" VerticalAlignment="Center" FontSize="15"/>
-                    </StackPanel>
-                </RadioButton>
+            <Border VerticalAlignment="Bottom"
+                    HorizontalAlignment="Center"
+                    Margin="0,0,0,32"
+                    Background="{DynamicResource AppSurface1}"
+                    BorderBrush="{DynamicResource AppSurface2}"
+                    BorderThickness="1"
+                    CornerRadius="22"
+                    Padding="6"
+                    BoxShadow="0 8 32 0 #40000000">
                 
-                <!-- Tab Configuración -->
-                <RadioButton Classes="nav" 
-                             IsChecked="{Binding IsSettingsSelected, Mode=OneWay}"
-                             Command="{Binding NavigateToSettingsCommand}"
-                             GroupName="Nav"
-                             Padding="18,11"
-                             CornerRadius="16">
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <PathIcon Data="{StaticResource IconSettings}" Width="20" Height="20"/>
-                        <TextBlock Text="{DynamicResource Nav.Settings}" VerticalAlignment="Center" FontSize="15"/>
-                    </StackPanel>
-                </RadioButton>
-            </StackPanel>
-        </Border>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <!-- Tab Descargas -->
+                    <RadioButton Classes="nav" 
+                                 IsChecked="{Binding IsDownloadSelected, Mode=OneWay}"
+                                 Command="{Binding NavigateToDownloadCommand}"
+                                 GroupName="Nav"
+                                 Padding="18,11"
+                                 CornerRadius="16">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <PathIcon Data="{StaticResource IconDownload}" Width="20" Height="20"/>
+                            <TextBlock Text="{DynamicResource Nav.Downloads}" VerticalAlignment="Center" FontSize="15"/>
+                        </StackPanel>
+                    </RadioButton>
+                    
+                    <!-- Tab Configuración -->
+                    <RadioButton Classes="nav" 
+                                 IsChecked="{Binding IsSettingsSelected, Mode=OneWay}"
+                                 Command="{Binding NavigateToSettingsCommand}"
+                                 GroupName="Nav"
+                                 Padding="18,11"
+                                 CornerRadius="16">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <PathIcon Data="{StaticResource IconSettings}" Width="20" Height="20"/>
+                            <TextBlock Text="{DynamicResource Nav.Settings}" VerticalAlignment="Center" FontSize="15"/>
+                        </StackPanel>
+                    </RadioButton>
+                </StackPanel>
+            </Border>
 
-        <!-- Widget de Descarga Activa (Bottom Right) -->
-        <Border VerticalAlignment="Bottom"
-                HorizontalAlignment="Right"
-                Margin="0,0,32,32"
-                Background="{DynamicResource AppSurface1}"
-                BorderBrush="{DynamicResource AppSurface2}"
-                BorderThickness="1"
-                CornerRadius="16"
-                Padding="20"
-                Width="350"
-                BoxShadow="0 8 24 0 #30000000"
-                IsVisible="{Binding DownloadVm.ActiveDownload, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto" DataContext="{Binding DownloadVm.ActiveDownload}">
-                <TextBlock Grid.Row="0" Grid.Column="0"
-                           Text="{Binding Title}"
-                           FontWeight="SemiBold"
-                           FontSize="14"
-                           Foreground="{DynamicResource AppText}"
-                           TextTrimming="CharacterEllipsis"
-                           Margin="0,0,16,8" />
-                <Button Grid.Row="0" Grid.Column="1"
-                        Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).DownloadVm.CancelActiveDownloadCommand}"
-                        Content="✕"
-                        Background="Transparent"
-                        Foreground="{DynamicResource AppTextMuted}"
-                        Padding="8,4"
-                        FontSize="12"
-                        ToolTip.Tip="{DynamicResource Common.Cancel}" />
-                <ProgressBar Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
-                             Value="{Binding ProgressPercent}"
-                             Maximum="100"
-                             Margin="0,8"
-                             Height="6" />
-                <TextBlock Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2"
-                           Text="{Binding StatusText}"
-                           FontSize="12"
-                           Foreground="{DynamicResource AppTextMuted}"
-                           Margin="0,4,0,0" />
+            <!-- Widget de Descarga Activa (Bottom Right) -->
+            <Border VerticalAlignment="Bottom"
+                    HorizontalAlignment="Right"
+                    Margin="0,0,32,32"
+                    Background="{DynamicResource AppSurface1}"
+                    BorderBrush="{DynamicResource AppSurface2}"
+                    BorderThickness="1"
+                    CornerRadius="16"
+                    Padding="20"
+                    Width="350"
+                    BoxShadow="0 8 24 0 #30000000"
+                    ZIndex="20"
+                    IsVisible="{Binding DownloadVm.ActiveDownload, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto" DataContext="{Binding DownloadVm.ActiveDownload}">
+                    <TextBlock Grid.Row="0" Grid.Column="0"
+                               Text="{Binding Title}"
+                               FontWeight="SemiBold"
+                               FontSize="14"
+                               Foreground="{DynamicResource AppText}"
+                               TextTrimming="CharacterEllipsis"
+                               Margin="0,0,16,8" />
+                    <Button Grid.Row="0" Grid.Column="1"
+                            Classes="cancel"
+                            Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).DownloadVm.CancelActiveDownloadCommand}"
+                            Content="✕"
+                            Background="Transparent"
+                            Foreground="{DynamicResource AppTextMuted}"
+                            Padding="8,4"
+                            FontSize="12"
+                            ToolTip.Tip="{DynamicResource Common.Cancel}" />
+                    <ProgressBar Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
+                                 Value="{Binding ProgressPercent}"
+                                 Maximum="100"
+                                 Margin="0,8"
+                                 Height="6" />
+                    <TextBlock Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2"
+                               Text="{Binding StatusText}"
+                               FontSize="12"
+                               Foreground="{DynamicResource AppTextMuted}"
+                               Margin="0,4,0,0" />
+                </Grid>
+            </Border>
+
+            <!-- Popup overlay de opciones de descarga -->
+            <Panel IsVisible="{Binding DownloadVm.ShowOptionsPanel}"
+                   ZIndex="100">
+                <views:DownloadOptionsView DataContext="{Binding DownloadVm.OptionsVm}" />
+            </Panel>
+
+            <!-- Popup overlay de playlist -->
+            <Panel IsVisible="{Binding DownloadVm.ShowPlaylistPanel}"
+                   ZIndex="100">
+                <views:PlaylistOptionsView DataContext="{Binding DownloadVm.PlaylistOptionsVm}" />
+            </Panel>
+
+            <Border HorizontalAlignment="Right"
+                    VerticalAlignment="Bottom"
+                    Margin="0,0,28,36"
+                    Background="{DynamicResource AppSurface1}"
+                    CornerRadius="8"
+                    ToolTip.Tip="{DynamicResource Language.ToolTip}"
+                    ZIndex="10">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <PathIcon Width="16"
+                              Height="16"
+                              Margin="10,0,0,0"
+                              VerticalAlignment="Center"
+                              Data="{StaticResource IconGlobe}" />
+                    <ComboBox Width="70"
+                              ItemsSource="{Binding AvailableLanguages}"
+                              SelectedItem="{Binding SelectedLanguage}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate DataType="models:LanguageOption">
+                                <TextBlock Text="{Binding DisplayName}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Overlay de instalación de dependencias -->
+        <Border Background="{DynamicResource AppBackground}"
+                IsVisible="{Binding IsInstalling}"
+                ZIndex="100">
+            <Grid>
+                <StackPanel VerticalAlignment="Center"
+                            HorizontalAlignment="Center"
+                            Width="400"
+                            Spacing="16">
+                    <TextBlock Text="{DynamicResource Dependencies.Title}"
+                               FontSize="24"
+                               FontWeight="Bold"
+                               HorizontalAlignment="Center"
+                               Foreground="{DynamicResource AppText}" />
+                    <TextBlock Text="{Binding InstallMessage}"
+                               FontSize="14"
+                               HorizontalAlignment="Center"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource AppTextMuted}" />
+                    <ProgressBar Value="{Binding InstallProgress}"
+                                 Maximum="100"
+                                 Height="8"
+                                 Margin="0,8" />
+                    <Button Content="{DynamicResource Dependencies.Retry}"
+                            Command="{Binding RetryInstallCommand}"
+                            IsVisible="{Binding InstallHasError}"
+                            HorizontalAlignment="Center"
+                            Classes="accent"
+                            Padding="24,10" />
+                </StackPanel>
             </Grid>
         </Border>
-
-        <Border HorizontalAlignment="Right"
-                VerticalAlignment="Bottom"
-                Margin="0,0,28,36"
-                Background="{DynamicResource AppSurface1}"
-                CornerRadius="8"
-                ToolTip.Tip="{DynamicResource Language.ToolTip}"
-                ZIndex="10">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-                <PathIcon Width="16"
-                          Height="16"
-                          Margin="10,0,0,0"
-                          VerticalAlignment="Center"
-                          Data="{StaticResource IconGlobe}" />
-                <ComboBox Width="70"
-                          ItemsSource="{Binding AvailableLanguages}"
-                          SelectedItem="{Binding SelectedLanguage}">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate DataType="models:LanguageOption">
-                            <TextBlock Text="{Binding DisplayName}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-            </StackPanel>
-        </Border>
-    </Grid>
+    </Panel>
 </Window>

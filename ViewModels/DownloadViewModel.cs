@@ -29,6 +29,18 @@ public partial class DownloadViewModel : ViewModelBase
     [ObservableProperty]
     private bool _isGridView = true;
 
+    [ObservableProperty]
+    private bool _showOptionsPanel;
+
+    [ObservableProperty]
+    private DownloadOptionsViewModel? _optionsVm;
+
+    [ObservableProperty]
+    private bool _showPlaylistPanel;
+
+    [ObservableProperty]
+    private PlaylistOptionsViewModel? _playlistOptionsVm;
+
     [RelayCommand]
     private void ToggleView()
     {
@@ -39,31 +51,254 @@ public partial class DownloadViewModel : ViewModelBase
     {
         _ytDlpService = ytDlpService;
         _settingsService = settingsService;
+        _settingsService.SettingsSaved += (_, _) => RefreshFiles();
         RefreshFiles();
     }
-
     [RelayCommand(CanExecute = nameof(CanStartDownload))]
-    private async Task StartDownloadAsync()
+    private async Task AnalyzeUrlAsync()
     {
         if (string.IsNullOrWhiteSpace(Url)) return;
 
-        var urlToDownload = Url.Trim();
-        Url = string.Empty;
+        var urlToAnalyze = Url.Trim();
 
-        ActiveDownload = new DownloadItemViewModel
-        {
-            Url = urlToDownload,
-            Title = "Obteniendo información...",
-            Status = DownloadStatus.Pending,
-            ProgressPercent = 0
-        };
+        ShowOptionsPanel = true;
 
+        OptionsVm = new DownloadOptionsViewModel(
+            urlToAnalyze,
+            _ytDlpService,
+            onConfirm: options =>
+            {
+                ShowOptionsPanel = false;
+                OptionsVm = null;
+                Url = string.Empty;
+                _ = StartDownloadWithOptionsAsync(urlToAnalyze, options);
+            },
+            onCancel: () =>
+            {
+                ShowOptionsPanel = false;
+                OptionsVm = null;
+            },
+            onPlaylistDetected: playlistInfo =>
+            {
+                ShowOptionsPanel = false;
+                OptionsVm = null;
+
+                ShowPlaylistPanel = true;
+                PlaylistOptionsVm = new PlaylistOptionsViewModel(
+                    playlistInfo,
+                    onConfirm: videos =>
+                    {
+                        ShowPlaylistPanel = false;
+                        PlaylistOptionsVm = null;
+                        Url = string.Empty;
+                        _ = StartPlaylistDownloadAsync(videos);
+                    },
+                    onCancel: () =>
+                    {
+                        ShowPlaylistPanel = false;
+                        PlaylistOptionsVm = null;
+                    });
+            });
+    }
+
+    private async Task StartPlaylistDownloadAsync(List<PlaylistVideo> videos)
+    {
         var settings = _settingsService.Load();
         var outputFolder = settings.DownloadFolder;
         Directory.CreateDirectory(outputFolder);
 
         var cts = new CancellationTokenSource();
-        ActiveDownload.CancellationSource = cts;
+        var total = videos.Count;
+
+        ActiveDownload = new DownloadItemViewModel
+        {
+            Url = "Playlist",
+            Title = LocalizationService.GetString("Download.PlaylistProgress", "Descargando playlist..."),
+            Status = DownloadStatus.Downloading,
+            ProgressPercent = 0,
+            PlaylistPosition = 1,
+            PlaylistTotal = total,
+            CancellationSource = cts
+        };
+
+        var downloadedCount = 0;
+        var skippedCount = 0;
+
+        for (int i = 0; i < videos.Count; i++)
+        {
+            if (cts.IsCancellationRequested)
+                break;
+
+            var video = videos[i];
+            var position = i + 1;
+
+            if (ActiveDownload != null)
+            {
+                ActiveDownload.PlaylistPosition = position;
+                ActiveDownload.Title = video.Title;
+                ActiveDownload.ProgressPercent = 0;
+                ActiveDownload.Status = DownloadStatus.Downloading;
+                ActiveDownload.ErrorMessage = null;
+            }
+
+            var options = GetOptionsFromFormat(video.SelectedFormat);
+
+            var progress = new Progress<DownloadItem>(update =>
+            {
+                if (ActiveDownload == null) return;
+                ActiveDownload.Title = update.Title;
+                ActiveDownload.FileName = update.FileName;
+                ActiveDownload.ProgressPercent = update.ProgressPercent;
+                ActiveDownload.Speed = update.Speed;
+                ActiveDownload.Eta = update.Eta;
+                ActiveDownload.Status = update.Status;
+                ActiveDownload.ErrorMessage = update.ErrorMessage;
+            });
+
+            // Resetear progreso visual antes de empezar cada video
+            if (ActiveDownload != null)
+            {
+                ActiveDownload.Title = video.Title;
+                ActiveDownload.ProgressPercent = 0;
+                ActiveDownload.Speed = "";
+                ActiveDownload.Eta = "";
+                ActiveDownload.Status = DownloadStatus.Downloading;
+            }
+
+            try
+            {
+                await _ytDlpService.DownloadAsync(video.Url, outputFolder, progress, cts.Token, options);
+                downloadedCount++;
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                if (IsPrivateOrUnavailableError(ex.Message))
+                {
+                    skippedCount++;
+                    continue;
+                }
+
+                if (ActiveDownload != null)
+                {
+                    ActiveDownload.Status = DownloadStatus.Failed;
+                    ActiveDownload.ErrorMessage = $"Video {position}: {ex.Message}";
+                }
+            }
+        }
+
+        if (ActiveDownload != null)
+        {
+            if (ActiveDownload.Status != DownloadStatus.Cancelled)
+            {
+                ActiveDownload.Status = DownloadStatus.Completed;
+                ActiveDownload.ProgressPercent = 100;
+
+                if (skippedCount > 0)
+                {
+                    ActiveDownload.Title = string.Format(
+                        LocalizationService.GetString("Download.PlaylistResult", "{0} descargados, {1} omitidos"),
+                        downloadedCount, skippedCount);
+                }
+                else
+                {
+                    ActiveDownload.Title = LocalizationService.GetString("Download.Completed", "Completado");
+                }
+            }
+        }
+
+        await Task.Delay(3000);
+        ActiveDownload = null;
+        RefreshFiles();
+    }
+
+    private static bool IsPrivateOrUnavailableError(string errorMessage)
+    {
+        if (string.IsNullOrEmpty(errorMessage)) return false;
+
+        var lower = errorMessage.ToLowerInvariant();
+        return lower.Contains("private video") ||
+               lower.Contains("sign in") ||
+               lower.Contains("members-only") ||
+               lower.Contains("members only") ||
+               lower.Contains("video unavailable") ||
+               lower.Contains("unavailable") ||
+               lower.Contains("deleted") ||
+               lower.Contains("removed") ||
+               lower.Contains("not available") ||
+               lower.Contains("age-restricted") ||
+               lower.Contains("age restricted") ||
+               lower.Contains("content warning") ||
+               lower.Contains("blocked") ||
+               lower.Contains("region") ||
+               lower.Contains("copyright") ||
+               lower.Contains("terminated");
+    }
+
+    private static DownloadOptions GetOptionsFromFormat(string format)
+    {
+        var best = LocalizationService.GetString("DownloadOptions.Best", "Mejor calidad");
+        var p1080 = LocalizationService.GetString("DownloadOptions.1080p", "1080p");
+        var p720 = LocalizationService.GetString("DownloadOptions.720p", "720p");
+        var audio = LocalizationService.GetString("DownloadOptions.AudioOnly", "Solo audio (MP3)");
+        var gifOrig = LocalizationService.GetString("DownloadOptions.GifOriginal", "GIF original");
+        var gifMp4 = LocalizationService.GetString("DownloadOptions.GifAsMp4", "Convertir a MP4");
+        var imageOrig = LocalizationService.GetString("DownloadOptions.ImageOriginal", "Original");
+
+        var options = new DownloadOptions();
+
+        if (format == p1080)
+        {
+            options.FormatSelection = "1080p";
+        }
+        else if (format == p720)
+        {
+            options.FormatSelection = "720p";
+        }
+        else if (format == audio)
+        {
+            options.FormatSelection = "audio";
+            options.ExtractAudio = true;
+        }
+        else if (format == gifOrig)
+        {
+            options.FormatSelection = "gif";
+        }
+        else if (format == gifMp4)
+        {
+            options.FormatSelection = "mp4";
+        }
+        else if (format == imageOrig)
+        {
+            options.FormatSelection = "image";
+        }
+        else
+        {
+            options.FormatSelection = "best";
+        }
+
+        return options;
+    }
+
+    private async Task StartDownloadWithOptionsAsync(string url, DownloadOptions options)
+    {
+        var settings = _settingsService.Load();
+        var outputFolder = settings.DownloadFolder;
+        Directory.CreateDirectory(outputFolder);
+
+        var cts = new CancellationTokenSource();
+
+        ActiveDownload = new DownloadItemViewModel
+        {
+            Url = url,
+            Title = LocalizationService.GetString("Download.Downloading", "Descargando..."),
+            Status = DownloadStatus.Pending,
+            ProgressPercent = 0,
+            CancellationSource = cts
+        };
 
         var progress = new Progress<DownloadItem>(update =>
         {
@@ -79,7 +314,7 @@ public partial class DownloadViewModel : ViewModelBase
 
         try
         {
-            await _ytDlpService.DownloadAsync(urlToDownload, outputFolder, progress, cts.Token);
+            await _ytDlpService.DownloadAsync(url, outputFolder, progress, cts.Token, options);
             ActiveDownload = null;
             RefreshFiles();
         }
@@ -101,7 +336,7 @@ public partial class DownloadViewModel : ViewModelBase
 
     partial void OnUrlChanged(string value)
     {
-        StartDownloadCommand.NotifyCanExecuteChanged();
+        AnalyzeUrlCommand.NotifyCanExecuteChanged();
     }
 
     [RelayCommand]
@@ -113,7 +348,6 @@ public partial class DownloadViewModel : ViewModelBase
             ActiveDownload = null;
         }
     }
-
 
     [RelayCommand]
     public void RefreshFiles()

@@ -1,4 +1,10 @@
 publish.ps1
-publish
+publish/
 bin/
+obj/
 installer/
+.vs/
+*.user
+*.suo
+.vscode/
+.idea/

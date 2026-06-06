@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Dall.App.Helpers;
 using Dall.App.Models;
@@ -27,11 +28,179 @@ public partial class YtDlpService : IYtDlpService
         return result.StdOut[0].Trim();
     }
 
+    public async Task<MediaInfo> GetMediaInfoAsync(string url, CancellationToken ct = default)
+    {
+        var ytDlp = _deps.GetYtDlpPath();
+
+        var result = await ProcessRunner.RunAsync(
+            ytDlp,
+            $"--ignore-errors --no-abort-on-error --dump-json --no-download --no-warnings \"{url}\"",
+            cancellationToken: ct);
+
+        if (result.StdOut.Count == 0)
+            throw new Exception($"No se pudo obtener información: {string.Join('\n', result.StdErr)}");
+
+        var json = result.StdOut[0];
+
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+
+            var info = new MediaInfo();
+
+            if (root.TryGetProperty("title", out var titleProp))
+                info.Title = titleProp.GetString() ?? "Unknown";
+
+            if (root.TryGetProperty("thumbnail", out var thumbProp))
+                info.ThumbnailUrl = thumbProp.GetString();
+
+            if (root.TryGetProperty("duration", out var durationProp) && durationProp.ValueKind == JsonValueKind.Number)
+            {
+                var seconds = durationProp.GetDouble();
+                info.Duration = TimeSpan.FromSeconds(seconds);
+            }
+
+            if (root.TryGetProperty("uploader", out var uploaderProp))
+                info.Uploader = uploaderProp.GetString() ?? "";
+
+            if (root.TryGetProperty("entries", out var entriesProp) && entriesProp.ValueKind == JsonValueKind.Array)
+            {
+                info.IsPlaylist = true;
+                info.Kind = MediaKind.Playlist;
+            }
+            else
+            {
+                info.Kind = MediaKind.Video;
+
+                if (root.TryGetProperty("ext", out var extProp))
+                {
+                    var ext = extProp.GetString()?.ToLowerInvariant() ?? "";
+                    if (ext == "gif")
+                        info.Kind = MediaKind.Gif;
+                    else if (ext is "jpg" or "jpeg" or "png" or "webp" or "bmp" or "svg" or "avif" or "heic" or "tiff")
+                        info.Kind = MediaKind.Image;
+                }
+
+                string extractor = "";
+                if (root.TryGetProperty("extractor", out var extractorProp))
+                    extractor = extractorProp.GetString()?.ToLowerInvariant() ?? "";
+
+                if (info.Kind == MediaKind.Video)
+                {
+                    if (extractor.Contains("gif") || extractor.Contains("tenor") || extractor.Contains("giphy"))
+                        info.Kind = MediaKind.Gif;
+                }
+
+                if (info.Kind == MediaKind.Video)
+                {
+                    if (extractor.Contains("soundcloud") || extractor.Contains("bandcamp") || extractor.Contains("spotify"))
+                        info.Kind = MediaKind.AudioOnly;
+                }
+
+                if (info.Kind == MediaKind.Video &&
+                    (extractor.Contains("twitter") || extractor.Contains("x.com") || extractor.Contains("reddit") || extractor.Contains("imgur")))
+                {
+                    bool hasAudio = false;
+                    if (root.TryGetProperty("formats", out var formatsProp) && formatsProp.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (var fmt in formatsProp.EnumerateArray())
+                        {
+                            if (fmt.TryGetProperty("acodec", out var acodecProp))
+                            {
+                                var acodec = acodecProp.GetString();
+                                if (!string.IsNullOrEmpty(acodec) && acodec != "none")
+                                {
+                                    hasAudio = true;
+                                    break;
+                                }
+                            }
+                            else if (fmt.TryGetProperty("audio_ext", out var audioExtProp))
+                            {
+                                var audioExt = audioExtProp.GetString();
+                                if (!string.IsNullOrEmpty(audioExt) && audioExt != "none")
+                                {
+                                    hasAudio = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
+                    if (!hasAudio)
+                        info.Kind = MediaKind.Gif;
+                }
+            }
+
+            return info;
+        }
+        catch (JsonException ex)
+        {
+            throw new Exception($"Error al parsear información: {ex.Message}");
+        }
+    }
+
+    public async Task<PlaylistInfo> GetPlaylistInfoAsync(string url, CancellationToken ct = default)
+    {
+        var ytDlp = _deps.GetYtDlpPath();
+
+        var result = await ProcessRunner.RunAsync(
+            ytDlp,
+            $"--ignore-errors --no-abort-on-error --dump-json --flat-playlist --no-download --no-warnings \"{url}\"",
+            cancellationToken: ct);
+
+        if (result.StdOut.Count == 0)
+            throw new Exception($"No se pudo obtener la playlist: {string.Join('\n', result.StdErr)}");
+
+        // Primera línea: metadata de la playlist
+        var firstJson = result.StdOut[0];
+        var playlistInfo = new PlaylistInfo();
+
+        try
+        {
+            using var doc = JsonDocument.Parse(firstJson);
+            var root = doc.RootElement;
+
+            if (root.TryGetProperty("title", out var titleProp))
+                playlistInfo.Title = titleProp.GetString() ?? "Playlist";
+
+            if (root.TryGetProperty("entries", out var entriesProp) && entriesProp.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var entry in entriesProp.EnumerateArray())
+                {
+                    var video = new PlaylistVideo
+                    {
+                        Title = entry.TryGetProperty("title", out var t) ? t.GetString() ?? "Unknown" : "Unknown",
+                        Url = entry.TryGetProperty("url", out var u) ? u.GetString() ?? "" : ""
+                    };
+
+                    if (string.IsNullOrEmpty(video.Url) && entry.TryGetProperty("webpage_url", out var wpu))
+                        video.Url = wpu.GetString() ?? "";
+                    if (string.IsNullOrEmpty(video.Url) && entry.TryGetProperty("id", out var id))
+                        video.Url = $"https://www.youtube.com/watch?v={id.GetString()}";
+
+                    if (entry.TryGetProperty("duration", out var dur) && dur.ValueKind == JsonValueKind.Number)
+                        video.Duration = TimeSpan.FromSeconds(dur.GetDouble());
+
+                    playlistInfo.Videos.Add(video);
+                }
+            }
+
+            playlistInfo.Count = playlistInfo.Videos.Count;
+            return playlistInfo;
+        }
+        catch (JsonException ex)
+        {
+            throw new Exception($"Error al parsear playlist: {ex.Message}");
+        }
+    }
+
     public async Task<DownloadItem> DownloadAsync(
         string url,
         string outputFolder,
         IProgress<DownloadItem> progress,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        DownloadOptions? options = null)
     {
         var ytDlp = _deps.GetYtDlpPath();
         var ffmpeg = _deps.GetFfmpegPath();
@@ -43,7 +212,6 @@ public partial class YtDlpService : IYtDlpService
             OutputPath = outputFolder
         };
 
-        // Intentar obtener título primero
         try
         {
             item.Title = await GetTitleAsync(url, ct);
@@ -55,11 +223,22 @@ public partial class YtDlpService : IYtDlpService
 
         progress.Report(item);
 
-        // Argumentos: formato original, merge con ffmpeg si es necesario
+        var formatArgs = options?.FormatSelection switch
+        {
+            "1080p" => "-f bestvideo[height<=1080]+bestaudio/best",
+            "720p" => "-f bestvideo[height<=720]+bestaudio/best",
+            "audio" => "-f bestaudio/best -x --audio-format mp3 --audio-quality 0",
+            "mp4" => "-f best --recode-video mp4",
+            "gif" => "-f best",
+            "image" => "-f best",
+            _ => "-f bestvideo+bestaudio/best"
+        };
+
         var ffmpegLocation = Path.GetDirectoryName(ffmpeg) ?? "";
         var outputTemplate = Path.Combine(outputFolder, "%(title)s.%(ext)s");
 
         var args = $"--newline --no-warnings " +
+                   $"{formatArgs} " +
                    $"-o \"{outputTemplate}\" " +
                    (string.IsNullOrEmpty(ffmpegLocation) ? "" : $"--ffmpeg-location \"{ffmpegLocation}\" ") +
                    $"\"{url}\"";
@@ -68,7 +247,7 @@ public partial class YtDlpService : IYtDlpService
             ytDlp,
             args,
             onOutputLine: line => ParseProgressLine(line, item, progress),
-            onErrorLine: line => { /* yt-dlp usa stderr para warnings */ },
+            onErrorLine: line => {  },
             cancellationToken: ct);
 
         if (result.Success)
@@ -77,7 +256,6 @@ public partial class YtDlpService : IYtDlpService
             item.ProgressPercent = 100;
             item.CompletedAt = DateTime.Now;
 
-            // Intentar determinar el archivo descargado desde la salida
             var mergerLine = result.StdOut
                 .LastOrDefault(l => l.Contains("[Merger]") || l.Contains("[download]") && l.Contains("Destination:"));
             if (mergerLine != null)
@@ -99,32 +277,23 @@ public partial class YtDlpService : IYtDlpService
 
     private static void ParseProgressLine(string line, DownloadItem item, IProgress<DownloadItem> progress)
     {
-        // yt-dlp con --newline imprime líneas como:
-        // [download]  45.2% of  150.00MiB at  12.50MiB/s ETA 00:06
-        if (!line.Contains("[download]")) return;
 
-        // Parsear porcentaje
+        if (!line.Contains("[download]")) return;
         var percentMatch = PercentRegex().Match(line);
         if (percentMatch.Success && double.TryParse(percentMatch.Groups[1].Value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var pct))
         {
             item.ProgressPercent = pct;
         }
-
-        // Parsear velocidad
         var speedMatch = SpeedRegex().Match(line);
         if (speedMatch.Success)
         {
             item.Speed = speedMatch.Groups[1].Value;
         }
-
-        // Parsear ETA
         var etaMatch = EtaRegex().Match(line);
         if (etaMatch.Success)
         {
             item.Eta = etaMatch.Groups[1].Value;
         }
-
-        // Parsear destino / nombre del archivo
         if (line.Contains("Destination:"))
         {
             var dest = line.Split("Destination:").Last().Trim();

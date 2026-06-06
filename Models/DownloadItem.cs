@@ -1,8 +1,6 @@
 namespace Dall.App.Models;
 
-/// <summary>
-/// Representa el estado de una descarga individual.
-/// </summary>
+
 public class DownloadItem
 {
     public Guid Id { get; set; } = Guid.NewGuid();
