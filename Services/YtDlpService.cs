@@ -225,13 +225,13 @@ public partial class YtDlpService : IYtDlpService
 
         var formatArgs = options?.FormatSelection switch
         {
-            "1080p" => "-f bestvideo[height<=1080]+bestaudio/best",
-            "720p" => "-f bestvideo[height<=720]+bestaudio/best",
+            "1080p" => "-f bestvideo[height<=1080]+bestaudio/best --merge-output-format mp4",
+            "720p" => "-f bestvideo[height<=720]+bestaudio/best --merge-output-format mp4",
             "audio" => "-f bestaudio/best -x --audio-format mp3 --audio-quality 0",
             "mp4" => "-f best --recode-video mp4",
-            "gif" => "-f best",
-            "image" => "-f best",
-            _ => "-f bestvideo+bestaudio/best"
+            "gif" => "-f best --recode-video gif",
+            "image" => "-f b[ext=jpg]/b[ext=png]/b[ext=webp]/b --recode-video webp",
+            _ => "-f bestvideo+bestaudio/best --merge-output-format mp4"
         };
 
         var ffmpegLocation = Path.GetDirectoryName(ffmpeg) ?? "";
@@ -249,6 +249,13 @@ public partial class YtDlpService : IYtDlpService
             onOutputLine: line => ParseProgressLine(line, item, progress),
             onErrorLine: line => {  },
             cancellationToken: ct);
+
+        if (ct.IsCancellationRequested)
+        {
+            item.Status = DownloadStatus.Cancelled;
+            progress.Report(item);
+            ct.ThrowIfCancellationRequested();
+        }
 
         if (result.Success)
         {
