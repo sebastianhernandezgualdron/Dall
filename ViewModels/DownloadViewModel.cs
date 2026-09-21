@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Dall.App.Helpers;
 using Dall.App.Models;
 using Dall.App.Services;
 
@@ -11,6 +13,7 @@ public partial class DownloadViewModel : ViewModelBase
 {
     private readonly IYtDlpService _ytDlpService;
     private readonly ISettingsService _settingsService;
+    private readonly IDependencyService? _deps;
 
     [ObservableProperty]
     private string _url = string.Empty;
@@ -47,10 +50,11 @@ public partial class DownloadViewModel : ViewModelBase
         IsGridView = !IsGridView;
     }
 
-    public DownloadViewModel(IYtDlpService ytDlpService, ISettingsService settingsService)
+    public DownloadViewModel(IYtDlpService ytDlpService, ISettingsService settingsService, IDependencyService? deps = null)
     {
         _ytDlpService = ytDlpService;
         _settingsService = settingsService;
+        _deps = deps;
         _settingsService.SettingsSaved += (_, _) => RefreshFiles();
         RefreshFiles();
     }
@@ -364,8 +368,10 @@ public partial class DownloadViewModel : ViewModelBase
         }
 
         var files = Directory.GetFiles(CurrentFolder)
+            .Where(f => !Path.GetFileName(f).StartsWith('.'))
             .Select(f => new FileInfo(f))
-            .OrderByDescending(f => f.CreationTime);
+            .OrderByDescending(f => f.CreationTime)
+            .ToList();
 
         foreach (var file in files)
         {
@@ -377,6 +383,77 @@ public partial class DownloadViewModel : ViewModelBase
                 SizeText = FormatFileSize(file.Length),
                 DateText = file.CreationTime.ToString("dd/MM/yyyy HH:mm")
             });
+        }
+
+        _ = LoadThumbnailsAsync(files);
+    }
+
+    private async Task LoadThumbnailsAsync(List<FileInfo> files)
+    {
+        var cacheDir = Path.Combine(CurrentFolder, ".thumbnails");
+        try
+        {
+            if (!Directory.Exists(cacheDir))
+            {
+                var dirInfo = Directory.CreateDirectory(cacheDir);
+                dirInfo.Attributes |= FileAttributes.Hidden;
+            }
+        }
+        catch { }
+
+        string ffmpeg = "";
+        try { ffmpeg = _deps?.GetFfmpegPath() ?? ""; } catch { }
+
+        foreach (var file in files)
+        {
+            var item = Files.FirstOrDefault(f => f.FullPath == file.FullName);
+            if (item == null) continue;
+
+            var ext = file.Extension.ToLowerInvariant();
+
+            if (ext is ".jpg" or ".jpeg" or ".png" or ".webp" or ".bmp")
+            {
+                try
+                {
+                    using var stream = File.OpenRead(file.FullName);
+                    item.Thumbnail = Bitmap.DecodeToWidth(stream, 300);
+                }
+                catch { }
+            }
+            else if (ext is ".mp4" or ".mkv" or ".webm" or ".avi" or ".mov" or ".flv" or ".mp3" or ".m4a" or ".flac")
+            {
+                var thumbFileName = Path.GetFileNameWithoutExtension(file.Name) + "_" + file.Length + ".jpg";
+                var cachePath = Path.Combine(cacheDir, thumbFileName);
+
+                if (File.Exists(cachePath))
+                {
+                    try
+                    {
+                        using var stream = File.OpenRead(cachePath);
+                        item.Thumbnail = Bitmap.DecodeToWidth(stream, 300);
+                        continue;
+                    }
+                    catch { }
+                }
+
+                if (!string.IsNullOrEmpty(ffmpeg) && File.Exists(ffmpeg))
+                {
+                    try
+                    {
+                        var args = ext is ".mp3" or ".m4a" or ".flac"
+                            ? $"-i \"{file.FullName}\" -an -vcodec copy \"{cachePath}\" -y"
+                            : $"-ss 00:00:01 -i \"{file.FullName}\" -vframes 1 -s 320x180 \"{cachePath}\" -y";
+
+                        var res = await ProcessRunner.RunAsync(ffmpeg, args);
+                        if (res.Success && File.Exists(cachePath))
+                        {
+                            using var stream = File.OpenRead(cachePath);
+                            item.Thumbnail = Bitmap.DecodeToWidth(stream, 300);
+                        }
+                    }
+                    catch { }
+                }
+            }
         }
     }
 
@@ -452,4 +529,7 @@ public partial class FileItemViewModel : ViewModelBase
 
     [ObservableProperty]
     private string _dateText = string.Empty;
+
+    [ObservableProperty]
+    private Bitmap? _thumbnail;
 }

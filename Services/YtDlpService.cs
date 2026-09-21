@@ -7,7 +7,10 @@ namespace Dall.App.Services;
 
 public partial class YtDlpService : IYtDlpService
 {
+    private static readonly string[] CookieBrowsers = ["chrome", "edge", "firefox", "brave", "opera", "opera_gx"];
+
     private readonly IDependencyService _deps;
+    private string? _lastWorkingCookieBrowser;
 
     public YtDlpService(IDependencyService deps)
     {
@@ -17,9 +20,10 @@ public partial class YtDlpService : IYtDlpService
     public async Task<string> GetTitleAsync(string url, CancellationToken ct = default)
     {
         var ytDlp = _deps.GetYtDlpPath();
-        var result = await ProcessRunner.RunAsync(
+        var result = await RunYtDlpWithCookieFallbackAsync(
             ytDlp,
-            $"--get-title --no-warnings \"{url}\"",
+            cookieArgs => $"{cookieArgs}--get-title --no-playlist --no-warnings \"{url}\"",
+            r => r.Success && r.StdOut.Count > 0,
             cancellationToken: ct);
 
         if (!result.Success || result.StdOut.Count == 0)
@@ -32,9 +36,10 @@ public partial class YtDlpService : IYtDlpService
     {
         var ytDlp = _deps.GetYtDlpPath();
 
-        var result = await ProcessRunner.RunAsync(
+        var result = await RunYtDlpWithCookieFallbackAsync(
             ytDlp,
-            $"--ignore-errors --no-abort-on-error --dump-json --no-download --no-warnings \"{url}\"",
+            cookieArgs => $"{cookieArgs}--ignore-errors --no-abort-on-error --dump-single-json --no-playlist --no-download --no-warnings \"{url}\"",
+            r => r.StdOut.Count > 0,
             cancellationToken: ct);
 
         if (result.StdOut.Count == 0)
@@ -144,9 +149,10 @@ public partial class YtDlpService : IYtDlpService
     {
         var ytDlp = _deps.GetYtDlpPath();
 
-        var result = await ProcessRunner.RunAsync(
+        var result = await RunYtDlpWithCookieFallbackAsync(
             ytDlp,
-            $"--ignore-errors --no-abort-on-error --dump-json --flat-playlist --no-download --no-warnings \"{url}\"",
+            cookieArgs => $"{cookieArgs}--ignore-errors --no-abort-on-error --dump-single-json --flat-playlist --playlist-end 200 --no-download --no-warnings \"{url}\"",
+            r => r.StdOut.Count > 0,
             cancellationToken: ct);
 
         if (result.StdOut.Count == 0)
@@ -237,15 +243,15 @@ public partial class YtDlpService : IYtDlpService
         var ffmpegLocation = Path.GetDirectoryName(ffmpeg) ?? "";
         var outputTemplate = Path.Combine(outputFolder, "%(title)s.%(ext)s");
 
-        var args = $"--newline --no-warnings " +
-                   $"{formatArgs} " +
-                   $"-o \"{outputTemplate}\" " +
-                   (string.IsNullOrEmpty(ffmpegLocation) ? "" : $"--ffmpeg-location \"{ffmpegLocation}\" ") +
-                   $"\"{url}\"";
-
-        var result = await ProcessRunner.RunAsync(
+        var result = await RunYtDlpWithCookieFallbackAsync(
             ytDlp,
-            args,
+            cookieArgs => $"--newline --no-warnings --no-playlist --embed-thumbnail --add-metadata " +
+                          cookieArgs +
+                          $"{formatArgs} " +
+                          $"-o \"{outputTemplate}\" " +
+                          (string.IsNullOrEmpty(ffmpegLocation) ? "" : $"--ffmpeg-location \"{ffmpegLocation}\" ") +
+                          $"\"{url}\"",
+            r => r.Success,
             onOutputLine: line => ParseProgressLine(line, item, progress),
             onErrorLine: line => {  },
             cancellationToken: ct);
@@ -280,6 +286,52 @@ public partial class YtDlpService : IYtDlpService
 
         progress.Report(item);
         return item;
+    }
+
+    private async Task<ProcessResult> RunYtDlpWithCookieFallbackAsync(
+        string ytDlp,
+        Func<string, string> buildArgs,
+        Func<ProcessResult, bool> isSuccess,
+        Action<string>? onOutputLine = null,
+        Action<string>? onErrorLine = null,
+        CancellationToken cancellationToken = default)
+    {
+        ProcessResult? lastResult = null;
+
+        foreach (var browser in GetCookieCandidates())
+        {
+            var cookieArgs = browser is null ? string.Empty : $"--cookies-from-browser {browser} ";
+            var result = await ProcessRunner.RunAsync(
+                ytDlp,
+                buildArgs(cookieArgs),
+                onOutputLine,
+                onErrorLine,
+                cancellationToken);
+
+            if (isSuccess(result))
+            {
+                _lastWorkingCookieBrowser = browser;
+                return result;
+            }
+
+            lastResult = result;
+        }
+
+        return lastResult ?? new ProcessResult();
+    }
+
+    private IEnumerable<string?> GetCookieCandidates()
+    {
+        if (!string.IsNullOrEmpty(_lastWorkingCookieBrowser))
+            yield return _lastWorkingCookieBrowser;
+
+        yield return null;
+
+        foreach (var browser in CookieBrowsers)
+        {
+            if (!browser.Equals(_lastWorkingCookieBrowser, StringComparison.OrdinalIgnoreCase))
+                yield return browser;
+        }
     }
 
     private static void ParseProgressLine(string line, DownloadItem item, IProgress<DownloadItem> progress)

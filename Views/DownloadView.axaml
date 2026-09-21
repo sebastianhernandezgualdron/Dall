@@ -153,13 +153,29 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate DataType="vm:FileItemViewModel">
                                 <Grid Margin="4" ColumnDefinitions="Auto,*,80,90,140">
-                                    <PathIcon
+                                    <Border
                                         Grid.Column="0"
-                                        Width="16"
-                                        Height="16"
+                                        Width="36"
+                                        Height="24"
                                         Margin="0,0,12,0"
-                                        Data="{StaticResource IconDownload}"
-                                        Foreground="{DynamicResource AppTextMuted}" />
+                                        Background="#20FFFFFF"
+                                        CornerRadius="4"
+                                        ClipToBounds="True">
+                                        <Panel>
+                                            <PathIcon
+                                                Width="14"
+                                                Height="14"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center"
+                                                Data="{StaticResource IconDownload}"
+                                                Foreground="{DynamicResource AppTextMuted}"
+                                                IsVisible="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNull}}" />
+                                            <Image
+                                                Source="{Binding Thumbnail}"
+                                                Stretch="UniformToFill"
+                                                IsVisible="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                        </Panel>
+                                    </Border>
 
                                     <TextBlock
                                         Grid.Column="1"
@@ -202,24 +218,36 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate DataType="vm:FileItemViewModel">
                                 <Border
-                                    Width="150"
-                                    Height="150"
+                                    Width="160"
+                                    Height="160"
                                     Margin="4"
-                                    Padding="12"
+                                    Padding="10"
                                     Background="{DynamicResource AppSurface2}"
                                     CornerRadius="8">
                                     <Grid RowDefinitions="*,Auto,Auto">
-                                        <PathIcon
+                                        <Border
                                             Grid.Row="0"
-                                            Width="48"
-                                            Height="48"
-                                            HorizontalAlignment="Center"
-                                            VerticalAlignment="Center"
-                                            Data="{StaticResource IconDownload}"
-                                            Foreground="{DynamicResource AppPrimary}" />
+                                            Background="#20FFFFFF"
+                                            CornerRadius="6"
+                                            ClipToBounds="True">
+                                            <Panel>
+                                                <PathIcon
+                                                    Width="40"
+                                                    Height="40"
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Center"
+                                                    Data="{StaticResource IconDownload}"
+                                                    Foreground="{DynamicResource AppPrimary}"
+                                                    IsVisible="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNull}}" />
+                                                <Image
+                                                    Source="{Binding Thumbnail}"
+                                                    Stretch="UniformToFill"
+                                                    IsVisible="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                            </Panel>
+                                        </Border>
                                         <TextBlock
                                             Grid.Row="1"
-                                            MaxWidth="130"
+                                            MaxWidth="140"
                                             Margin="0,8,0,4"
                                             HorizontalAlignment="Center"
                                             FontWeight="Medium"

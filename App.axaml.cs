@@ -24,9 +24,11 @@ public partial class App : Application
 
             var dependencyService = new DependencyService();
             var ytDlpService = new YtDlpService(dependencyService);
-            var downloadVm = new DownloadViewModel(ytDlpService, settingsService);
+            var downloadVm = new DownloadViewModel(ytDlpService, settingsService, dependencyService);
             var settingsVm = new SettingsViewModel(settingsService);
-            var mainVm = new MainWindowViewModel(downloadVm, settingsVm, settingsService, localizationService, dependencyService);
+            var updateService = new UpdateService();
+            var updateVm = new UpdateViewModel(updateService);
+            var mainVm = new MainWindowViewModel(downloadVm, settingsVm, updateVm, settingsService, localizationService, dependencyService);
 
             desktop.MainWindow = new MainWindow
             {

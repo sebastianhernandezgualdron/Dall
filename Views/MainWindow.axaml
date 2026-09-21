@@ -65,8 +65,63 @@
     </Window.Styles>
 
     <Panel>
-        <Grid Margin="0,36,0,0">
-            <ContentControl Content="{Binding CurrentView}">
+        <Grid Margin="0,36,0,0" RowDefinitions="Auto,*">
+            <Border Grid.Row="0"
+                    Background="{DynamicResource AppAccent}"
+                    IsVisible="{Binding UpdateVm.UpdateAvailable}"
+                    Padding="16,10">
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <TextBlock Text="Nueva versión disponible:" Foreground="White" FontWeight="Medium"/>
+                        <TextBlock Text="{Binding UpdateVm.LatestVersion}" Foreground="White" FontWeight="Bold"/>
+                        <TextBlock Text="(actual" Foreground="White" Opacity="0.85"/>
+                        <TextBlock Text="{Binding UpdateVm.CurrentVersion}" Foreground="White" Opacity="0.85" FontWeight="SemiBold"/>
+                        <TextBlock Text=")" Foreground="White" Opacity="0.85"/>
+                    </StackPanel>
+                    <ProgressBar Grid.Row="1" Grid.Column="0"
+                                 IsVisible="{Binding UpdateVm.IsDownloading}"
+                                 Value="{Binding UpdateVm.DownloadProgress}"
+                                 Maximum="100"
+                                 Height="4"
+                                 Margin="0,8,0,0"
+                                 Foreground="White"
+                                 Background="#33FFFFFF" />
+                    <TextBlock Grid.Row="1" Grid.Column="0"
+                               IsVisible="{Binding UpdateVm.StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                               Text="{Binding UpdateVm.StatusMessage}"
+                               Foreground="White"
+                               Opacity="0.9"
+                               FontSize="12"
+                               Margin="0,4,0,0" />
+
+                    <Button Grid.Row="0" Grid.Column="1" Grid.RowSpan="2"
+                            Content="Descargar"
+                            Command="{Binding UpdateVm.DownloadCommand}"
+                            IsVisible="{Binding !UpdateVm.IsDownloading}"
+                            Background="White"
+                            Foreground="{DynamicResource AppAccent}"
+                            Padding="14,6"
+                            FontWeight="SemiBold"
+                            VerticalAlignment="Center" />
+                    <Button Grid.Row="0" Grid.Column="2" Grid.RowSpan="2"
+                            Content="Abrir carpeta"
+                            Command="{Binding UpdateVm.OpenDownloadedCommand}"
+                            IsVisible="{Binding UpdateVm.DownloadedPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            Background="#33FFFFFF"
+                            Foreground="White"
+                            Padding="14,6"
+                            VerticalAlignment="Center" />
+                    <Button Grid.Row="0" Grid.Column="3" Grid.RowSpan="2"
+                            Content="Ver release"
+                            Command="{Binding UpdateVm.OpenReleasePageCommand}"
+                            Background="Transparent"
+                            Foreground="White"
+                            Padding="14,6"
+                            VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+
+            <ContentControl Grid.Row="1" Content="{Binding CurrentView}">
                 <ContentControl.DataTemplates>
                     <DataTemplate DataType="{x:Type vm:DownloadViewModel}">
                         <views:DownloadView />
@@ -77,7 +132,7 @@
                 </ContentControl.DataTemplates>
             </ContentControl>
 
-            <Border VerticalAlignment="Bottom"
+            <Border Grid.Row="1" VerticalAlignment="Bottom"
                     HorizontalAlignment="Center"
                     Margin="0,0,0,32"
                     Background="{DynamicResource AppSurface1}"
@@ -117,7 +172,7 @@
             </Border>
 
             <!-- Widget de Descarga Activa (Bottom Right) -->
-            <Border VerticalAlignment="Bottom"
+            <Border Grid.Row="1" VerticalAlignment="Bottom"
                     HorizontalAlignment="Right"
                     Margin="0,0,32,32"
                     Background="{DynamicResource AppSurface1}"
@@ -160,18 +215,18 @@
             </Border>
 
             <!-- Popup overlay de opciones de descarga -->
-            <Panel IsVisible="{Binding DownloadVm.ShowOptionsPanel}"
+            <Panel Grid.Row="1" IsVisible="{Binding DownloadVm.ShowOptionsPanel}"
                    ZIndex="100">
                 <views:DownloadOptionsView DataContext="{Binding DownloadVm.OptionsVm}" />
             </Panel>
 
             <!-- Popup overlay de playlist -->
-            <Panel IsVisible="{Binding DownloadVm.ShowPlaylistPanel}"
+            <Panel Grid.Row="1" IsVisible="{Binding DownloadVm.ShowPlaylistPanel}"
                    ZIndex="100">
                 <views:PlaylistOptionsView DataContext="{Binding DownloadVm.PlaylistOptionsVm}" />
             </Panel>
 
-            <Border HorizontalAlignment="Right"
+            <Border Grid.Row="1" HorizontalAlignment="Right"
                     VerticalAlignment="Bottom"
                     Margin="0,0,28,36"
                     Background="{DynamicResource AppSurface1}"

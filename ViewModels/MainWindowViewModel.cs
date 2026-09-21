@@ -30,6 +30,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
     public DownloadViewModel DownloadVm { get; }
     public SettingsViewModel SettingsVm { get; }
+    public UpdateViewModel UpdateVm { get; }
     public bool IsDownloadSelected => CurrentView == DownloadVm;
     public bool IsSettingsSelected => CurrentView == SettingsVm;
     public LanguageOption[] AvailableLanguages { get; } =
@@ -41,6 +42,7 @@ public partial class MainWindowViewModel : ViewModelBase
     public MainWindowViewModel(
         DownloadViewModel downloadVm,
         SettingsViewModel settingsVm,
+        UpdateViewModel updateVm,
         ISettingsService settingsService,
         LocalizationService localizationService,
         IDependencyService dependencyService)
@@ -50,6 +52,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _dependencyService = dependencyService;
         DownloadVm = downloadVm;
         SettingsVm = settingsVm;
+        UpdateVm = updateVm;
         _currentView = DownloadVm;
 
         var language = _localizationService.CurrentLanguage;

@@ -35,11 +35,12 @@ public partial class SettingsViewModel : ViewModelBase
 
     private void SaveSettings()
     {
+        var currentSettings = _settingsService.Load();
         var settings = new AppSettings
         {
             DownloadFolder = DownloadFolder,
             Theme = SelectedTheme,
-            Language = _settingsService.Load().Language
+            Language = currentSettings.Language
         };
 
         _settingsService.Save(settings);
