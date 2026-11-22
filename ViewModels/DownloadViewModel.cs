@@ -319,8 +319,9 @@ public partial class DownloadViewModel : ViewModelBase
         try
         {
             await _ytDlpService.DownloadAsync(url, outputFolder, progress, cts.Token, options);
-            ActiveDownload = null;
             RefreshFiles();
+            await Task.Delay(1500);
+            ActiveDownload = null;
         }
         catch (OperationCanceledException)
         {
@@ -333,7 +334,20 @@ public partial class DownloadViewModel : ViewModelBase
                 ActiveDownload.Status = DownloadStatus.Failed;
                 ActiveDownload.ErrorMessage = ex.Message;
             }
+            LogAppError("StartDownloadWithOptionsAsync", ex);
         }
+    }
+
+    private static void LogAppError(string context, Exception ex)
+    {
+        try
+        {
+            var logDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Dall", "logs");
+            Directory.CreateDirectory(logDir);
+            var logFile = Path.Combine(logDir, "app.log");
+            File.AppendAllText(logFile, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] [{context}] {ex.Message}\n{ex.StackTrace}\n\n");
+        }
+        catch { }
     }
 
     private bool CanStartDownload() => !string.IsNullOrWhiteSpace(Url);

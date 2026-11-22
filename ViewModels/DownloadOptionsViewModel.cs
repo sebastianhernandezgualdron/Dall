@@ -28,6 +28,10 @@ public partial class DownloadOptionsViewModel : ViewModelBase
     [ObservableProperty]
     private string _selectedFormat = string.Empty;
 
+    public string SummaryText => IsTimeRangeEnabled && CanShowTimeRange
+        ? $"{SelectedFormat} • {SelectedDurationText}"
+        : SelectedFormat;
+
     [ObservableProperty]
     private ObservableCollection<string> _formats = new();
 
@@ -39,6 +43,33 @@ public partial class DownloadOptionsViewModel : ViewModelBase
 
     [ObservableProperty]
     private string? _errorMessage;
+
+    [ObservableProperty]
+    private bool _canShowTimeRange;
+
+    [ObservableProperty]
+    private bool _isTimeRangeEnabled;
+
+    [ObservableProperty]
+    private double _totalDurationSeconds = 100;
+
+    [ObservableProperty]
+    private double _startSeconds;
+
+    [ObservableProperty]
+    private double _endSeconds = 100;
+
+    [ObservableProperty]
+    private string _startTimeText = "00:00";
+
+    [ObservableProperty]
+    private string _endTimeText = "00:00";
+
+    [ObservableProperty]
+    private string _selectedDurationText = "00:00";
+
+    [ObservableProperty]
+    private string _totalDurationText = "00:00";
 
     public DownloadOptionsViewModel(
         string url,
@@ -115,6 +146,17 @@ public partial class DownloadOptionsViewModel : ViewModelBase
             if (Formats.Count > 0)
                 SelectedFormat = Formats[0];
 
+            if (MediaInfo.Duration.HasValue && MediaInfo.Duration.Value.TotalSeconds > 1 &&
+                (MediaInfo.Kind == MediaKind.Video || MediaInfo.Kind == MediaKind.AudioOnly))
+            {
+                CanShowTimeRange = true;
+                TotalDurationSeconds = MediaInfo.Duration.Value.TotalSeconds;
+                TotalDurationText = FormatTime(MediaInfo.Duration.Value);
+                StartSeconds = 0;
+                EndSeconds = TotalDurationSeconds;
+                UpdateRangeTexts();
+            }
+
             IsLoading = false;
         }
         catch (Exception ex)
@@ -139,6 +181,56 @@ public partial class DownloadOptionsViewModel : ViewModelBase
     private void Cancel()
     {
         _onCancel();
+    }
+
+    partial void OnStartSecondsChanged(double value) => UpdateRangeTexts();
+    partial void OnEndSecondsChanged(double value) => UpdateRangeTexts();
+    partial void OnSelectedFormatChanged(string value) => OnPropertyChanged(nameof(SummaryText));
+    partial void OnIsTimeRangeEnabledChanged(bool value) => OnPropertyChanged(nameof(SummaryText));
+
+    private void UpdateRangeTexts()
+    {
+        var startTs = TimeSpan.FromSeconds(Math.Max(0, StartSeconds));
+        var endTs = TimeSpan.FromSeconds(Math.Min(TotalDurationSeconds, Math.Max(StartSeconds, EndSeconds)));
+        var diffTs = endTs - startTs;
+
+        StartTimeText = FormatTime(startTs);
+        EndTimeText = FormatTime(endTs);
+
+        var formatStr = LocalizationService.GetString("DownloadOptions.SelectedClip", "{0} seleccionados");
+        SelectedDurationText = string.Format(formatStr, FormatTime(diffTs));
+        OnPropertyChanged(nameof(SummaryText));
+    }
+
+    private string FormatTime(TimeSpan ts)
+    {
+        return TotalDurationSeconds >= 3600
+            ? $"{(int)ts.TotalHours:D2}:{ts.Minutes:D2}:{ts.Seconds:D2}"
+            : $"{ts.Minutes:D2}:{ts.Seconds:D2}";
+    }
+
+    [RelayCommand]
+    private void DecrementStart()
+    {
+        StartSeconds = Math.Max(0, StartSeconds - 1);
+    }
+
+    [RelayCommand]
+    private void IncrementStart()
+    {
+        StartSeconds = Math.Min(EndSeconds - 1, StartSeconds + 1);
+    }
+
+    [RelayCommand]
+    private void DecrementEnd()
+    {
+        EndSeconds = Math.Max(StartSeconds + 1, EndSeconds - 1);
+    }
+
+    [RelayCommand]
+    private void IncrementEnd()
+    {
+        EndSeconds = Math.Min(TotalDurationSeconds, EndSeconds + 1);
     }
 
     private DownloadOptions? GetSelectedOptions()
@@ -183,6 +275,13 @@ public partial class DownloadOptionsViewModel : ViewModelBase
         else if (SelectedFormat == imageOrig)
         {
             options.FormatSelection = "image";
+        }
+
+        if (IsTimeRangeEnabled && CanShowTimeRange && EndSeconds > StartSeconds)
+        {
+            options.EnableTimeRange = true;
+            options.StartTime = TimeSpan.FromSeconds(StartSeconds);
+            options.EndTime = TimeSpan.FromSeconds(EndSeconds);
         }
 
         return options;

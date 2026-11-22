@@ -3,97 +3,277 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:Dall.App.ViewModels"
-             mc:Ignorable="d" d:DesignWidth="420" d:DesignHeight="560"
+             xmlns:controls="using:Dall.App.Controls"
+             mc:Ignorable="d" d:DesignWidth="680" d:DesignHeight="520"
              x:Class="Dall.App.Views.DownloadOptionsView"
              x:DataType="vm:DownloadOptionsViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="Button.smallMicro">
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="MinHeight" Value="22" />
+            <Setter Property="MinWidth" Value="22" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Background" Value="{DynamicResource AppSurface1}" />
+        </Style>
+        <Style Selector="Button.smallMicro:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AppPrimary}" />
+            <Setter Property="TextBlock.Foreground" Value="White" />
+        </Style>
+
+        <Style Selector="Button.closeBtn">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource AppTextMuted}" />
+            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="MinWidth" Value="28" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+        <Style Selector="Button.closeBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AppSurface2}" />
+            <Setter Property="TextBlock.Foreground" Value="{DynamicResource AppText}" />
+        </Style>
+    </UserControl.Styles>
 
     <Panel>
         <!-- Fondo oscuro semitransparente -->
         <Panel Background="#80000000" />
 
-        <!-- Card central -->
-        <Border MaxWidth="400"
-                MaxHeight="520"
+        <!-- Card central espaciosa (640px ancho) -->
+        <Border Width="640"
+                MaxWidth="660"
+                MaxHeight="510"
                 Background="{DynamicResource AppSurface1}"
                 BorderBrush="{DynamicResource AppSurface2}"
                 BorderThickness="1"
                 CornerRadius="16"
-                Padding="24"
-                BoxShadow="0 8 32 0 #40000000"
+                Padding="22"
+                BoxShadow="0 12 40 0 #50000000"
                 VerticalAlignment="Center"
                 HorizontalAlignment="Center">
 
             <Panel>
-                <Grid RowDefinitions="Auto,*,Auto,Auto" IsVisible="{Binding !IsLoading}">
-                    <!-- Thumbnail -->
-                    <Border Grid.Row="0"
-                            Height="180"
-                            CornerRadius="12"
-                            ClipToBounds="True"
-                            Margin="0,0,0,16">
-                        <Panel>
-                            <Image Source="{Binding Thumbnail}"
-                                   Stretch="UniformToFill"
-                                   HorizontalAlignment="Center"
-                                   VerticalAlignment="Center" />
-                            <Panel Background="#40000000"
-                                   IsVisible="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNull}}" />
-                            <PathIcon Width="48"
-                                      Height="48"
-                                      Data="{StaticResource IconDownload}"
-                                      Foreground="{DynamicResource AppTextMuted}"
-                                      IsVisible="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNull}}"
-                                      HorizontalAlignment="Center"
-                                      VerticalAlignment="Center" />
-                        </Panel>
-                    </Border>
+                <Grid RowDefinitions="Auto,Auto,Auto,Auto" IsVisible="{Binding !IsLoading}">
 
-                    <!-- Info -->
-                    <StackPanel Grid.Row="1" Spacing="4" Margin="0,0,0,16">
-                        <TextBlock Text="{Binding MediaInfo.Title}"
+                    <!-- Fila 0: Cabecera del diálogo con título y botón cerrar [✕] -->
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,16">
+                        <TextBlock Grid.Column="0"
+                                   Text="{DynamicResource DownloadOptions.DialogTitle}"
                                    FontWeight="Bold"
                                    FontSize="16"
                                    Foreground="{DynamicResource AppText}"
-                                   TextTrimming="CharacterEllipsis"
-                                   MaxLines="2" />
+                                   VerticalAlignment="Center" />
+                        <Button Grid.Column="1"
+                                Classes="closeBtn"
+                                Command="{Binding CancelCommand}"
+                                Content="✕"
+                                ToolTip.Tip="{DynamicResource Common.Cancel}" />
+                    </Grid>
 
-                        <StackPanel Orientation="Horizontal" Spacing="8">
+                    <!-- Fila 1: Tarjeta horizontal de medio (Miniatura 16:9 + Título y Formato) -->
+                    <Grid Grid.Row="1" ColumnDefinitions="160,*" Margin="0,0,0,14">
+                        <!-- Miniatura con badge de duración en la esquina -->
+                        <Border Grid.Column="0"
+                                Width="160"
+                                Height="90"
+                                CornerRadius="10"
+                                ClipToBounds="True"
+                                Background="{DynamicResource AppSurface2}">
+                            <Panel>
+                                <Image Source="{Binding Thumbnail}"
+                                       Stretch="UniformToFill"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                                <Panel Background="#40000000"
+                                       IsVisible="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNull}}" />
+                                <PathIcon Width="36"
+                                          Height="36"
+                                          Data="{StaticResource IconDownload}"
+                                          Foreground="{DynamicResource AppTextMuted}"
+                                          IsVisible="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNull}}"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center" />
+
+                                <!-- Badge de duración total sobreimpreso -->
+                                <Border HorizontalAlignment="Right"
+                                        VerticalAlignment="Bottom"
+                                        Margin="6"
+                                        Background="#CC000000"
+                                        CornerRadius="4"
+                                        Padding="5,2"
+                                        IsVisible="{Binding MediaInfo.DurationText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                    <TextBlock Text="{Binding MediaInfo.DurationText}"
+                                               FontSize="11"
+                                               FontWeight="SemiBold"
+                                               Foreground="White" />
+                                </Border>
+                            </Panel>
+                        </Border>
+
+                        <!-- Datos del video y selector de formato -->
+                        <StackPanel Grid.Column="1" Margin="16,0,0,0" Spacing="6" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding MediaInfo.Title}"
+                                       FontWeight="Bold"
+                                       FontSize="15"
+                                       Foreground="{DynamicResource AppText}"
+                                       TextTrimming="CharacterEllipsis"
+                                       MaxLines="2" />
+
                             <TextBlock Text="{Binding MediaInfo.Uploader}"
-                                       FontSize="13"
-                                       Foreground="{DynamicResource AppTextMuted}" />
-                            <TextBlock Text="•"
-                                       FontSize="13"
-                                       Foreground="{DynamicResource AppTextMuted}" />
-                            <TextBlock Text="{Binding MediaInfo.DurationText}"
-                                       FontSize="13"
-                                       Foreground="{DynamicResource AppTextMuted}" />
+                                       FontSize="12"
+                                       Foreground="{DynamicResource AppTextMuted}"
+                                       TextTrimming="CharacterEllipsis" />
+
+                            <!-- Selector de Calidad/Formato -->
+                            <Grid ColumnDefinitions="Auto,*" Margin="0,4,0,0" VerticalAlignment="Center">
+                                <TextBlock Grid.Column="0"
+                                           Text="{DynamicResource DownloadOptions.Quality}"
+                                           FontWeight="Medium"
+                                           FontSize="13"
+                                           Foreground="{DynamicResource AppTextMuted}"
+                                           VerticalAlignment="Center"
+                                           Margin="0,0,10,0" />
+                                <ComboBox Grid.Column="1"
+                                          ItemsSource="{Binding Formats}"
+                                          SelectedItem="{Binding SelectedFormat}"
+                                          HorizontalAlignment="Stretch"
+                                          CornerRadius="8"
+                                          Padding="10,6"
+                                          FontSize="13" />
+                            </Grid>
                         </StackPanel>
-                    </StackPanel>
+                    </Grid>
 
-                    <!-- Selector de formato -->
-                    <StackPanel Grid.Row="2" Spacing="8" Margin="0,0,0,20">
-                        <TextBlock Text="{DynamicResource DownloadOptions.Quality}"
-                                   FontWeight="SemiBold"
-                                   FontSize="14"
-                                   Foreground="{DynamicResource AppText}" />
-                        <ComboBox ItemsSource="{Binding Formats}"
-                                  SelectedItem="{Binding SelectedFormat}"
-                                  HorizontalAlignment="Stretch"
-                                  CornerRadius="8"
-                                  Padding="12,8" />
-                    </StackPanel>
+                    <!-- Fila 2: Tarjeta del Trimmer visual a ancho completo -->
+                    <Border Grid.Row="2"
+                            Background="{DynamicResource AppSurface2}"
+                            CornerRadius="12"
+                            Padding="16,12"
+                            Margin="0,0,0,16"
+                            IsVisible="{Binding CanShowTimeRange}">
+                        <StackPanel Spacing="8">
+                            <!-- Cabecera del Trimmer: Checkbox y Badge de duración del corte -->
+                            <Grid ColumnDefinitions="*,Auto">
+                                <CheckBox Grid.Column="0"
+                                          IsChecked="{Binding IsTimeRangeEnabled}"
+                                          Content="{DynamicResource DownloadOptions.TrimSection}"
+                                          FontWeight="SemiBold"
+                                          FontSize="13"
+                                          Foreground="{DynamicResource AppText}" />
 
-                    <!-- Botones -->
-                    <Grid Grid.Row="3" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                                <Border Grid.Column="1"
+                                        Background="{DynamicResource AppPrimary}"
+                                        CornerRadius="12"
+                                        Padding="10,3"
+                                        VerticalAlignment="Center"
+                                        IsVisible="{Binding IsTimeRangeEnabled}">
+                                    <TextBlock Text="{Binding SelectedDurationText}"
+                                               FontSize="11"
+                                               FontWeight="SemiBold"
+                                               Foreground="White" />
+                                </Border>
+                            </Grid>
+
+                            <!-- Controles interactivos del Trimmer (visibles cuando está activo) -->
+                            <StackPanel Spacing="6" IsVisible="{Binding IsTimeRangeEnabled}">
+                                <!-- Barra de tiempo amplia (560px) -->
+                                <controls:RangeSlider Minimum="0"
+                                                      Maximum="{Binding TotalDurationSeconds}"
+                                                      LowerValue="{Binding StartSeconds, Mode=TwoWay}"
+                                                      UpperValue="{Binding EndSeconds, Mode=TwoWay}"
+                                                      MinRange="1"
+                                                      Margin="0,2" />
+
+                                <!-- Fila inferior: Desde [-][+], Tiempos de referencia, Hasta [-][+] -->
+                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                    <!-- Controles Inicio -->
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                        <TextBlock Text="{DynamicResource DownloadOptions.From}"
+                                                   FontSize="12"
+                                                   Foreground="{DynamicResource AppTextMuted}"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0,0,2,0" />
+                                        <TextBlock Text="{Binding StartTimeText}"
+                                                   FontSize="13"
+                                                   FontWeight="Bold"
+                                                   Foreground="{DynamicResource AppText}"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0,0,4,0" />
+                                        <Button Classes="smallMicro"
+                                                Command="{Binding DecrementStartCommand}"
+                                                Content="-"
+                                                ToolTip.Tip="-1s" />
+                                        <Button Classes="smallMicro"
+                                                Command="{Binding IncrementStartCommand}"
+                                                Content="+"
+                                                ToolTip.Tip="+1s" />
+                                    </StackPanel>
+
+                                    <!-- Referencia centro -->
+                                    <StackPanel Grid.Column="1"
+                                                Orientation="Horizontal"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center"
+                                                Spacing="4">
+                                        <TextBlock Text="00:00"
+                                                   FontSize="11"
+                                                   Foreground="{DynamicResource AppTextMuted}" />
+                                        <TextBlock Text="•"
+                                                   FontSize="11"
+                                                   Foreground="{DynamicResource AppTextMuted}" />
+                                        <TextBlock Text="{Binding TotalDurationText}"
+                                                   FontSize="11"
+                                                   Foreground="{DynamicResource AppTextMuted}" />
+                                    </StackPanel>
+
+                                    <!-- Controles Fin -->
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                                        <TextBlock Text="{DynamicResource DownloadOptions.To}"
+                                                   FontSize="12"
+                                                   Foreground="{DynamicResource AppTextMuted}"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0,0,2,0" />
+                                        <TextBlock Text="{Binding EndTimeText}"
+                                                   FontSize="13"
+                                                   FontWeight="Bold"
+                                                   Foreground="{DynamicResource AppText}"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0,0,4,0" />
+                                        <Button Classes="smallMicro"
+                                                Command="{Binding DecrementEndCommand}"
+                                                Content="-"
+                                                ToolTip.Tip="-1s" />
+                                        <Button Classes="smallMicro"
+                                                Command="{Binding IncrementEndCommand}"
+                                                Content="+"
+                                                ToolTip.Tip="+1s" />
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Fila 3: Pie con resumen de selección y botones de acción -->
+                    <Grid Grid.Row="3" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                        <TextBlock Grid.Column="0"
+                                   Text="{Binding SummaryText}"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource AppTextMuted}"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" />
                         <Button Grid.Column="1"
                                 Command="{Binding CancelCommand}"
                                 Content="{DynamicResource DownloadOptions.Cancel}"
-                                Padding="20,10" />
+                                Padding="18,8" />
                         <Button Grid.Column="2"
                                 Command="{Binding ConfirmCommand}"
                                 Content="{DynamicResource DownloadOptions.Download}"
                                 Classes="accent"
-                                Padding="20,10" />
+                                Padding="22,8"
+                                FontWeight="SemiBold" />
                     </Grid>
                 </Grid>
 
@@ -101,10 +281,11 @@
                 <StackPanel IsVisible="{Binding IsLoading}"
                             VerticalAlignment="Center"
                             HorizontalAlignment="Center"
-                            Spacing="16">
+                            Spacing="16"
+                            Margin="32">
                     <ProgressBar IsIndeterminate="True"
-                                   Width="200"
-                                   Height="4" />
+                                 Width="200"
+                                 Height="4" />
                     <TextBlock Text="{Binding LoadingText}"
                                Foreground="{DynamicResource AppTextMuted}"
                                FontSize="14"
@@ -115,7 +296,8 @@
                 <StackPanel IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
                             VerticalAlignment="Center"
                             HorizontalAlignment="Center"
-                            Spacing="16">
+                            Spacing="16"
+                            Margin="32">
                     <TextBlock Text="{Binding ErrorMessage}"
                                Foreground="{DynamicResource AppAccent}"
                                FontSize="14"

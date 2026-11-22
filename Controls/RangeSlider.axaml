@@ -1,0 +1,77 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="360" d:DesignHeight="36"
+             x:Class="Dall.App.Controls.RangeSlider">
+
+    <UserControl.Styles>
+        <Style Selector="Thumb.rangeThumb">
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{DynamicResource AppAccent}"
+                            BorderBrush="White"
+                            BorderThickness="2"
+                            CornerRadius="7"
+                            BoxShadow="0 2 10 0 #50000000">
+                        <StackPanel Orientation="Horizontal"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Spacing="2.5">
+                            <Border Width="1.5" Height="12" Background="White" CornerRadius="0.5" />
+                            <Border Width="1.5" Height="12" Background="White" CornerRadius="0.5" />
+                        </StackPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Thumb.rangeThumb:pointerover /template/ Border">
+            <Setter Property="Background" Value="#FF6B6B" />
+            <Setter Property="BoxShadow" Value="0 2 14 0 #80F24B4B" />
+        </Style>
+        <Style Selector="Thumb.rangeActive">
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{DynamicResource AppAccent}"
+                            CornerRadius="5"
+                            Opacity="0.85" />
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Thumb.rangeActive:pointerover /template/ Border">
+            <Setter Property="Opacity" Value="1.0" />
+        </Style>
+    </UserControl.Styles>
+
+    <Canvas Name="TrackCanvas"
+            Height="36"
+            HorizontalAlignment="Stretch"
+            Background="Transparent"
+            ClipToBounds="False">
+        <Border Name="BaseTrackBorder"
+                Height="8"
+                Canvas.Top="14"
+                Background="{DynamicResource AppSurface2}"
+                CornerRadius="4" />
+
+        <Thumb Name="ActiveRangeThumb"
+               Classes="rangeActive"
+               Height="10"
+               Canvas.Top="13"
+               Cursor="Hand" />
+
+        <Thumb Name="LeftThumb"
+               Classes="rangeThumb"
+               Width="18"
+               Height="30"
+               Canvas.Top="3"
+               Cursor="SizeWestEast" />
+
+        <Thumb Name="RightThumb"
+               Classes="rangeThumb"
+               Width="18"
+               Height="30"
+               Canvas.Top="3"
+               Cursor="SizeWestEast" />
+    </Canvas>
+</UserControl>

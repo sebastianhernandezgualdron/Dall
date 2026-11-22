@@ -240,20 +240,42 @@ public partial class YtDlpService : IYtDlpService
             _ => "-f bestvideo+bestaudio/best --merge-output-format mp4"
         };
 
+        var isTrim = options is { EnableTimeRange: true, StartTime: not null, EndTime: not null };
+        TimeSpan? clipDuration = null;
+        var sectionArgs = "";
+        var sectionFileSuffix = "";
+
+        if (isTrim)
+        {
+            var startTs = options!.StartTime!.Value;
+            var endTs = options.EndTime!.Value;
+            clipDuration = endTs - startTs;
+            var startStr = FormatTimeSpanForYtDlp(startTs);
+            var endStr = FormatTimeSpanForYtDlp(endTs);
+
+            sectionArgs = $"--download-sections \"*{startStr}-{endStr}\" ";
+            sectionFileSuffix = $" [{FormatTimeSpanForFileName(startTs)}-{FormatTimeSpanForFileName(endTs)}]";
+        }
+
+        var thumbArgs = isTrim ? "" : "--embed-thumbnail ";
+        var chapterArgs = isTrim ? "--no-embed-chapters " : "";
+        var downloaderArgs = isTrim ? "--downloader-args \"ffmpeg:-avoid_negative_ts make_zero\" " : "";
         var ffmpegLocation = Path.GetDirectoryName(ffmpeg) ?? "";
-        var outputTemplate = Path.Combine(outputFolder, "%(title)s.%(ext)s");
+        var outputTemplate = Path.Combine(outputFolder, $"%(title)s{sectionFileSuffix}.%(ext)s");
 
         var result = await RunYtDlpWithCookieFallbackAsync(
             ytDlp,
-            cookieArgs => $"--newline --no-warnings --no-playlist --embed-thumbnail --add-metadata " +
+            cookieArgs => $"--newline --no-warnings --no-playlist {thumbArgs}{chapterArgs}--add-metadata " +
                           cookieArgs +
+                          sectionArgs +
+                          downloaderArgs +
                           $"{formatArgs} " +
                           $"-o \"{outputTemplate}\" " +
                           (string.IsNullOrEmpty(ffmpegLocation) ? "" : $"--ffmpeg-location \"{ffmpegLocation}\" ") +
                           $"\"{url}\"",
             r => r.Success,
-            onOutputLine: line => ParseProgressLine(line, item, progress),
-            onErrorLine: line => {  },
+            onOutputLine: line => ParseProgressLine(line, item, progress, clipDuration),
+            onErrorLine: line => ParseProgressLine(line, item, progress, clipDuration),
             cancellationToken: ct);
 
         if (ct.IsCancellationRequested)
@@ -267,6 +289,8 @@ public partial class YtDlpService : IYtDlpService
         {
             item.Status = DownloadStatus.Completed;
             item.ProgressPercent = 100;
+            item.Speed = "";
+            item.Eta = "";
             item.CompletedAt = DateTime.Now;
 
             var mergerLine = result.StdOut
@@ -277,15 +301,20 @@ public partial class YtDlpService : IYtDlpService
                 if (!string.IsNullOrEmpty(dest))
                     item.FileName = Path.GetFileName(dest);
             }
-        }
-        else
-        {
-            item.Status = DownloadStatus.Failed;
-            item.ErrorMessage = string.Join('\n', result.StdErr);
+
+            progress.Report(item);
+            return item;
         }
 
+        item.Status = DownloadStatus.Failed;
+        var cleanErr = string.Join('\n', result.StdErr.Where(l => !string.IsNullOrWhiteSpace(l) && !l.StartsWith("frame=") && !l.StartsWith("size=")));
+        if (string.IsNullOrWhiteSpace(cleanErr))
+            cleanErr = string.Join('\n', result.StdErr.TakeLast(5));
+        if (string.IsNullOrWhiteSpace(cleanErr))
+            cleanErr = "Error desconocido al descargar.";
+        item.ErrorMessage = cleanErr;
         progress.Report(item);
-        return item;
+        throw new InvalidOperationException(cleanErr);
     }
 
     private async Task<ProcessResult> RunYtDlpWithCookieFallbackAsync(
@@ -315,9 +344,26 @@ public partial class YtDlpService : IYtDlpService
             }
 
             lastResult = result;
+
+            if (cancellationToken.IsCancellationRequested || !ShouldRetryWithCookies(result))
+            {
+                return result;
+            }
         }
 
         return lastResult ?? new ProcessResult();
+    }
+
+    private static bool ShouldRetryWithCookies(ProcessResult result)
+    {
+        if (result.StdErr.Count == 0) return false;
+        var err = string.Join(' ', result.StdErr).ToLowerInvariant();
+        return err.Contains("sign in") ||
+               err.Contains("login") ||
+               err.Contains("bot") ||
+               err.Contains("private video") ||
+               err.Contains("429") ||
+               err.Contains("age-restricted");
     }
 
     private IEnumerable<string?> GetCookieCandidates()
@@ -334,34 +380,78 @@ public partial class YtDlpService : IYtDlpService
         }
     }
 
-    private static void ParseProgressLine(string line, DownloadItem item, IProgress<DownloadItem> progress)
+    private static void ParseProgressLine(string line, DownloadItem item, IProgress<DownloadItem> progress, TimeSpan? clipDuration = null)
     {
+        if (string.IsNullOrWhiteSpace(line)) return;
 
-        if (!line.Contains("[download]")) return;
-        var percentMatch = PercentRegex().Match(line);
-        if (percentMatch.Success && double.TryParse(percentMatch.Groups[1].Value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var pct))
+        bool updated = false;
+
+        // 1. Standard yt-dlp progress
+        if (line.Contains("[download]"))
         {
-            item.ProgressPercent = pct;
+            var percentMatch = PercentRegex().Match(line);
+            if (percentMatch.Success && double.TryParse(percentMatch.Groups[1].Value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var pct))
+            {
+                item.ProgressPercent = pct;
+                updated = true;
+            }
+            var speedMatch = SpeedRegex().Match(line);
+            if (speedMatch.Success)
+            {
+                item.Speed = speedMatch.Groups[1].Value;
+                updated = true;
+            }
+            var etaMatch = EtaRegex().Match(line);
+            if (etaMatch.Success)
+            {
+                item.Eta = etaMatch.Groups[1].Value;
+                updated = true;
+            }
+            if (line.Contains("Destination:"))
+            {
+                var dest = line.Split("Destination:").Last().Trim();
+                item.FileName = Path.GetFileName(dest);
+                item.Extension = Path.GetExtension(dest).TrimStart('.');
+                updated = true;
+            }
         }
-        var speedMatch = SpeedRegex().Match(line);
-        if (speedMatch.Success)
+        // 2. FFmpeg progress during cut/stream
+        else if (line.Contains("time=") || line.Contains("size="))
         {
-            item.Speed = speedMatch.Groups[1].Value;
-        }
-        var etaMatch = EtaRegex().Match(line);
-        if (etaMatch.Success)
-        {
-            item.Eta = etaMatch.Groups[1].Value;
-        }
-        if (line.Contains("Destination:"))
-        {
-            var dest = line.Split("Destination:").Last().Trim();
-            item.FileName = Path.GetFileName(dest);
-            item.Extension = Path.GetExtension(dest).TrimStart('.');
+            var timeMatch = FfmpegTimeRegex().Match(line);
+            if (timeMatch.Success)
+            {
+                var timeStr = timeMatch.Groups[1].Value;
+                if (TimeSpan.TryParse(timeStr, System.Globalization.CultureInfo.InvariantCulture, out var currentTime))
+                {
+                    if (clipDuration.HasValue && clipDuration.Value.TotalSeconds > 0)
+                    {
+                        var pct = (currentTime.TotalSeconds / clipDuration.Value.TotalSeconds) * 100.0;
+                        item.ProgressPercent = Math.Clamp(Math.Round(pct, 1), 0.0, 99.0);
+                        updated = true;
+                    }
+                }
+            }
+
+            var speedMatch = FfmpegSpeedRegex().Match(line);
+            if (speedMatch.Success)
+            {
+                item.Speed = speedMatch.Groups[1].Value.Trim();
+                updated = true;
+            }
         }
 
-        progress.Report(item);
+        if (updated)
+        {
+            progress.Report(item);
+        }
     }
+
+    [GeneratedRegex(@"time=(\d{2}:\d{2}:\d{2}(?:\.\d+)?)")]
+    private static partial Regex FfmpegTimeRegex();
+
+    [GeneratedRegex(@"speed=\s*(\S+)")]
+    private static partial Regex FfmpegSpeedRegex();
 
     [GeneratedRegex(@"(\d+\.?\d*)%")]
     private static partial Regex PercentRegex();
@@ -371,4 +461,16 @@ public partial class YtDlpService : IYtDlpService
 
     [GeneratedRegex(@"ETA\s+(\S+)")]
     private static partial Regex EtaRegex();
+
+    private static string FormatTimeSpanForYtDlp(TimeSpan t)
+    {
+        return $"{(int)t.TotalHours:D2}:{t.Minutes:D2}:{t.Seconds:D2}";
+    }
+
+    private static string FormatTimeSpanForFileName(TimeSpan t)
+    {
+        return (int)t.TotalHours > 0
+            ? $"{(int)t.TotalHours:D2}h{t.Minutes:D2}m{t.Seconds:D2}s"
+            : $"{t.Minutes:D2}m{t.Seconds:D2}s";
+    }
 }

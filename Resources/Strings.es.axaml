@@ -24,6 +24,7 @@
     <x:String x:Key="Download.Completed">Completado</x:String>
     <x:String x:Key="Download.Cancelled">Cancelado</x:String>
 
+    <x:String x:Key="DownloadOptions.DialogTitle">Opciones de descarga</x:String>
     <x:String x:Key="DownloadOptions.Quality">Calidad / Formato</x:String>
     <x:String x:Key="DownloadOptions.Best">Mejor calidad</x:String>
     <x:String x:Key="DownloadOptions.1080p">1080p</x:String>
@@ -35,6 +36,10 @@
     <x:String x:Key="DownloadOptions.Download">Descargar</x:String>
     <x:String x:Key="DownloadOptions.Loading">Obteniendo información...</x:String>
     <x:String x:Key="DownloadOptions.Error">Error al obtener información</x:String>
+    <x:String x:Key="DownloadOptions.TrimSection">Recortar fragmento</x:String>
+    <x:String x:Key="DownloadOptions.From">Desde</x:String>
+    <x:String x:Key="DownloadOptions.To">Hasta</x:String>
+    <x:String x:Key="DownloadOptions.SelectedClip">{0} seleccionados</x:String>
 
     <x:String x:Key="PlaylistOptions.Title">Playlist</x:String>
     <x:String x:Key="PlaylistOptions.Videos">{0} videos</x:String>

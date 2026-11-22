@@ -10,6 +10,8 @@ namespace Dall.App.Services;
 public class DependencyService : IDependencyService
 {
     private static string AppBinFolder => Path.Combine(AppExeDirectory, "bin");
+    private static string UserDataBinFolder => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Dall", "bin");
 
     private static string AppExeDirectory
     {
@@ -27,101 +29,74 @@ public class DependencyService : IDependencyService
         }
     }
 
+    public static string? ResolveBinary(string name)
+    {
+        var ext = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? ".exe" : "";
+        var fileName = name + ext;
+
+        var appBinPath = Path.Combine(AppBinFolder, fileName);
+        if (File.Exists(appBinPath))
+            return appBinPath;
+
+        var userDataBinPath = Path.Combine(UserDataBinFolder, fileName);
+        if (File.Exists(userDataBinPath))
+            return userDataBinPath;
+
+        var inPath = FindInPath(name);
+        if (inPath != null)
+            return inPath;
+
+        return null;
+    }
+
     public string GetYtDlpPath()
     {
-        var localPath = GetLocalBinaryPath("yt-dlp");
-        if (File.Exists(localPath))
-            return localPath;
-
-        var pathResult = FindInPath("yt-dlp");
-        if (pathResult != null)
-            return pathResult;
-
-        throw new FileNotFoundException(
-            "yt-dlp no encontrado.");
+        return ResolveBinary("yt-dlp") ?? throw new FileNotFoundException("yt-dlp no encontrado.");
     }
 
     public string GetFfmpegPath()
     {
-        var localPath = GetLocalBinaryPath("ffmpeg");
-        if (File.Exists(localPath))
-            return localPath;
-
-        var pathResult = FindInPath("ffmpeg");
-        if (pathResult != null)
-            return pathResult;
-
-        throw new FileNotFoundException(
-            "ffmpeg no encontrado.");
+        return ResolveBinary("ffmpeg") ?? throw new FileNotFoundException("ffmpeg no encontrado.");
     }
 
     public async Task<DependencyStatus> CheckDependenciesAsync()
     {
         var status = new DependencyStatus();
 
-
-        var localYtDlp = GetLocalBinaryPath("yt-dlp");
-        if (File.Exists(localYtDlp))
+        var ytDlpPath = ResolveBinary("yt-dlp");
+        if (ytDlpPath != null)
         {
-            status.YtDlpPath = localYtDlp;
-            status.YtDlpIsSystem = false;
+            status.YtDlpPath = ytDlpPath;
+            status.YtDlpIsSystem = !ytDlpPath.StartsWith(AppBinFolder, StringComparison.OrdinalIgnoreCase) &&
+                                   !ytDlpPath.StartsWith(UserDataBinFolder, StringComparison.OrdinalIgnoreCase);
             try
             {
-                var ytResult = await ProcessRunner.RunAsync(localYtDlp, "--version");
+                var ytResult = await ProcessRunner.RunAsync(ytDlpPath, "--version");
                 status.YtDlpAvailable = ytResult.Success;
             }
             catch { status.YtDlpAvailable = false; }
         }
         else
         {
-            var pathYtDlp = FindInPath("yt-dlp");
-            if (pathYtDlp != null)
-            {
-                status.YtDlpPath = pathYtDlp;
-                status.YtDlpIsSystem = true;
-                try
-                {
-                    var ytResult = await ProcessRunner.RunAsync(pathYtDlp, "--version");
-                    status.YtDlpAvailable = ytResult.Success;
-                }
-                catch { status.YtDlpAvailable = false; }
-            }
-            else
-            {
-                status.YtDlpAvailable = false;
-            }
+            status.YtDlpAvailable = false;
         }
 
-        var localFfmpeg = GetLocalBinaryPath("ffmpeg");
-        if (File.Exists(localFfmpeg))
+        var ffmpegPath = ResolveBinary("ffmpeg");
+        if (ffmpegPath != null)
         {
-            status.FfmpegPath = localFfmpeg;
-            status.FfmpegIsSystem = false;
+            status.FfmpegPath = ffmpegPath;
+            status.FfmpegIsSystem = !ffmpegPath.StartsWith(AppBinFolder, StringComparison.OrdinalIgnoreCase) &&
+                                    !ffmpegPath.StartsWith(UserDataBinFolder, StringComparison.OrdinalIgnoreCase);
             try
             {
-                var ffResult = await ProcessRunner.RunAsync(localFfmpeg, "-version");
+                var ffResult = await ProcessRunner.RunAsync(ffmpegPath, "-version");
                 status.FfmpegAvailable = ffResult.Success;
             }
             catch { status.FfmpegAvailable = false; }
         }
         else
         {
-            var pathFfmpeg = FindInPath("ffmpeg");
-            if (pathFfmpeg != null)
-            {
-                status.FfmpegPath = pathFfmpeg;
-                status.FfmpegIsSystem = true;
-                try
-                {
-                    var ffResult = await ProcessRunner.RunAsync(pathFfmpeg, "-version");
-                    status.FfmpegAvailable = ffResult.Success;
-                }
-                catch { status.FfmpegAvailable = false; }
-            }
-            else
-            {
-                status.FfmpegAvailable = false;
-            }
+            status.FfmpegAvailable = false;
         }
 
      
@@ -146,7 +121,8 @@ public class DependencyService : IDependencyService
         IProgress<DependencyInstallProgress> progress,
         CancellationToken ct = default)
     {
-        var installer = new DependencyInstallerService(AppBinFolder);
+        var targetFolder = GetTargetBinFolder();
+        var installer = new DependencyInstallerService(targetFolder);
 
         if (installYtDlp)
         {
@@ -159,6 +135,22 @@ public class DependencyService : IDependencyService
         }
 
         return await CheckDependenciesAsync();
+    }
+
+    private static string GetTargetBinFolder()
+    {
+        try
+        {
+            Directory.CreateDirectory(AppBinFolder);
+            var testFile = Path.Combine(AppBinFolder, ".write_test");
+            File.WriteAllText(testFile, "test");
+            File.Delete(testFile);
+            return AppBinFolder;
+        }
+        catch
+        {
+            return UserDataBinFolder;
+        }
     }
 
     private static async Task<bool> IsYtDlpOutdatedAsync(string ytDlpPath)
@@ -186,12 +178,6 @@ public class DependencyService : IDependencyService
         {
             return false;
         }
-    }
-
-    private static string GetLocalBinaryPath(string name)
-    {
-        var ext = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? ".exe" : "";
-        return Path.Combine(AppBinFolder, name + ext);
     }
 
     private static string? FindInPath(string executable)
