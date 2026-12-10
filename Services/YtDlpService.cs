@@ -111,7 +111,7 @@ public partial class YtDlpService : IYtDlpService
                     {
                         foreach (var fmt in formatsProp.EnumerateArray())
                         {
-                            if (fmt.TryGetProperty("acodec", out var acodecProp))
+                            if (fmt.TryGetProperty("acodec", out var acodecProp) && acodecProp.ValueKind == JsonValueKind.String)
                             {
                                 var acodec = acodecProp.GetString();
                                 if (!string.IsNullOrEmpty(acodec) && acodec != "none")
@@ -120,7 +120,7 @@ public partial class YtDlpService : IYtDlpService
                                     break;
                                 }
                             }
-                            else if (fmt.TryGetProperty("audio_ext", out var audioExtProp))
+                            if (fmt.TryGetProperty("audio_ext", out var audioExtProp) && audioExtProp.ValueKind == JsonValueKind.String)
                             {
                                 var audioExt = audioExtProp.GetString();
                                 if (!string.IsNullOrEmpty(audioExt) && audioExt != "none")
@@ -231,13 +231,13 @@ public partial class YtDlpService : IYtDlpService
 
         var formatArgs = options?.FormatSelection switch
         {
-            "1080p" => "-f bestvideo[height<=1080]+bestaudio/best --merge-output-format mp4",
-            "720p" => "-f bestvideo[height<=720]+bestaudio/best --merge-output-format mp4",
+            "1080p" => "-f bestvideo[height<=1080]+bestaudio/best --merge-output-format mp4 --remux-video mp4",
+            "720p" => "-f bestvideo[height<=720]+bestaudio/best --merge-output-format mp4 --remux-video mp4",
             "audio" => "-f bestaudio/best -x --audio-format mp3 --audio-quality 0",
             "mp4" => "-f best --recode-video mp4",
             "gif" => "-f best --recode-video gif",
             "image" => "-f b[ext=jpg]/b[ext=png]/b[ext=webp]/b --recode-video webp",
-            _ => "-f bestvideo+bestaudio/best --merge-output-format mp4"
+            _ => "-f bestvideo+bestaudio/best --merge-output-format mp4 --remux-video mp4"
         };
 
         var isTrim = options is { EnableTimeRange: true, StartTime: not null, EndTime: not null };
@@ -257,26 +257,43 @@ public partial class YtDlpService : IYtDlpService
             sectionFileSuffix = $" [{FormatTimeSpanForFileName(startTs)}-{FormatTimeSpanForFileName(endTs)}]";
         }
 
-        var thumbArgs = isTrim ? "" : "--embed-thumbnail ";
+        var supportsThumbnailAndMetadata = options?.FormatSelection is not ("gif" or "image");
         var chapterArgs = isTrim ? "--no-embed-chapters " : "";
         var downloaderArgs = isTrim ? "--downloader-args \"ffmpeg:-avoid_negative_ts make_zero\" " : "";
         var ffmpegLocation = Path.GetDirectoryName(ffmpeg) ?? "";
         var outputTemplate = Path.Combine(outputFolder, $"%(title)s{sectionFileSuffix}.%(ext)s");
 
-        var result = await RunYtDlpWithCookieFallbackAsync(
-            ytDlp,
-            cookieArgs => $"--newline --no-warnings --no-playlist {thumbArgs}{chapterArgs}--add-metadata " +
-                          cookieArgs +
-                          sectionArgs +
-                          downloaderArgs +
-                          $"{formatArgs} " +
-                          $"-o \"{outputTemplate}\" " +
-                          (string.IsNullOrEmpty(ffmpegLocation) ? "" : $"--ffmpeg-location \"{ffmpegLocation}\" ") +
-                          $"\"{url}\"",
-            r => r.Success,
-            onOutputLine: line => ParseProgressLine(line, item, progress, clipDuration),
-            onErrorLine: line => ParseProgressLine(line, item, progress, clipDuration),
-            cancellationToken: ct);
+        Task<ProcessResult> ExecuteDownloadAsync(bool embedThumbnail)
+        {
+            var thumbArgs = (!isTrim && supportsThumbnailAndMetadata && embedThumbnail) ? "--embed-thumbnail " : "";
+            var metadataArgs = supportsThumbnailAndMetadata ? "--add-metadata " : "";
+
+            return RunYtDlpWithCookieFallbackAsync(
+                ytDlp,
+                cookieArgs => $"--newline --no-warnings --no-playlist {thumbArgs}{chapterArgs}{metadataArgs}" +
+                              cookieArgs +
+                              sectionArgs +
+                              downloaderArgs +
+                              $"{formatArgs} " +
+                              $"-o \"{outputTemplate}\" " +
+                              (string.IsNullOrEmpty(ffmpegLocation) ? "" : $"--ffmpeg-location \"{ffmpegLocation}\" ") +
+                              $"\"{url}\"",
+                r => r.Success,
+                onOutputLine: line => ParseProgressLine(line, item, progress, clipDuration),
+                onErrorLine: line => ParseProgressLine(line, item, progress, clipDuration),
+                cancellationToken: ct);
+        }
+
+        var result = await ExecuteDownloadAsync(embedThumbnail: true);
+
+        if (!result.Success &&
+            !ct.IsCancellationRequested &&
+            !isTrim &&
+            supportsThumbnailAndMetadata &&
+            IsThumbnailEmbedUnsupportedError(result))
+        {
+            result = await ExecuteDownloadAsync(embedThumbnail: false);
+        }
 
         if (ct.IsCancellationRequested)
         {
@@ -352,6 +369,12 @@ public partial class YtDlpService : IYtDlpService
         }
 
         return lastResult ?? new ProcessResult();
+    }
+
+    private static bool IsThumbnailEmbedUnsupportedError(ProcessResult result)
+    {
+        return result.StdErr.Any(line =>
+            line.Contains("Supported filetypes for thumbnail embedding", StringComparison.OrdinalIgnoreCase));
     }
 
     private static bool ShouldRetryWithCookies(ProcessResult result)
